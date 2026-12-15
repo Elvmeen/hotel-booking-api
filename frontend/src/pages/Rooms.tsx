@@ -57,6 +57,14 @@ export default function Rooms() {
     acc[room.type] = (acc[room.type] || 0) + 1;
     return acc;
   }, {}), [sourceRooms]);
+  const roomDetailHref = (roomId: number) => {
+    const params = new URLSearchParams();
+    if (checkIn) params.set("check_in", checkIn);
+    if (checkOut) params.set("check_out", checkOut);
+    if (capacityFilter !== "all") params.set("capacity", capacityFilter);
+    const query = params.toString();
+    return `/rooms/${roomId}${query ? `?${query}` : ""}`;
+  };
 
   return (
     <div className="container mx-auto px-4 py-12">
@@ -238,7 +246,7 @@ export default function Rooms() {
                       </div>
 
                       <Button asChild className="w-full h-12" data-testid={`btn-book-${room.id}`}>
-                        <Link href={`/rooms/${room.id}`}>Book Now</Link>
+                        <Link href={roomDetailHref(room.id)}>Book Now</Link>
                       </Button>
                     </CardContent>
                   </Card>
