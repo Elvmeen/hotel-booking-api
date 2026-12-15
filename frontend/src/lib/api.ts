@@ -27,6 +27,43 @@ export const authFetch = async (path: string, options: RequestInit = {}, portal:
   return response;
 };
 
+export const CURRENCY_OPTIONS = [
+  { code: "NGN", label: "Nigerian Naira (NGN)" }, { code: "USD", label: "US Dollar (USD)" },
+  { code: "GBP", label: "British Pound (GBP)" }, { code: "EUR", label: "Euro (EUR)" },
+  { code: "CAD", label: "Canadian Dollar (CAD)" }, { code: "AUD", label: "Australian Dollar (AUD)" },
+  { code: "AED", label: "UAE Dirham (AED)" }, { code: "SAR", label: "Saudi Riyal (SAR)" },
+  { code: "ZAR", label: "South African Rand (ZAR)" }, { code: "GHS", label: "Ghanaian Cedi (GHS)" },
+  { code: "KES", label: "Kenyan Shilling (KES)" },
+] as const;
+const SELECTED_CURRENCY_KEY = "grand_palais_currency";
+export const getSelectedCurrency = (): string => {
+  if (typeof window === "undefined") return "NGN";
+  return localStorage.getItem(SELECTED_CURRENCY_KEY) || "NGN";
+};
+export const setSelectedCurrency = (code: string): void => {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(SELECTED_CURRENCY_KEY, code);
+  window.dispatchEvent(new Event("hotel-currency-change"));
+};
+export const formatHotelPrice = (amount: number | string, currency: string, baseCurrency: string, rates: Record<string, number> = {}): string => {
+  const numeric = Number(amount || 0);
+  const rate = currency === baseCurrency ? 1 : Number(rates[currency] || 0);
+  if (!Number.isFinite(numeric) || !rate) return new Intl.NumberFormat("en", { style: "currency", currency: baseCurrency, maximumFractionDigits: 2 }).format(Number.isFinite(numeric) ? numeric : 0);
+  try {
+    return new Intl.NumberFormat("en", { style: "currency", currency, maximumFractionDigits: 2 }).format(numeric * rate);
+  } catch {
+    return currency + " " + (numeric * rate).toLocaleString("en", { maximumFractionDigits: 2 });
+  }
+};
+export interface CurrencySettings {
+  base_currency: string;
+  enabled_currencies: string[];
+  rates: Record<string, number>;
+  custom_rates: Record<string, number>;
+  rate_updated_at?: string;
+  attribution_url?: string;
+}
+
 export interface Room {
   id: number;
   room_number: string;
@@ -118,6 +155,12 @@ export const api = {
     const data = await readJson<{ settings: Record<string, string> }>(res);
     return data.settings || {};
   },
+  getCurrencySettings: async (): Promise<CurrencySettings> => {
+    const data = await readJson<CurrencySettings>(await fetch(`${API_BASE_URL}/api/currency`));
+    return data;
+  },
+  updateCurrencySettings: async (settings: { base_currency: string; enabled_currencies: string[]; custom_rates: Record<string, string | number> }): Promise<any> =>
+    readJson(await authFetch('/api/currency', { method: 'PUT', body: JSON.stringify(settings) })),
   getAdminSiteSettings: async (): Promise<Record<string, string>> => {
     const data = await readJson<{ settings: Record<string, string> }>(await authFetch('/api/site-settings/admin'));
     return data.settings || {};
