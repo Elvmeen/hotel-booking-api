@@ -39,6 +39,7 @@ export default function Rooms() {
     queryKey: ["public-room-availability", checkIn, checkOut],
     queryFn: () => api.getAvailableRooms(checkIn, checkOut),
     enabled: validDates,
+    refetchInterval: validDates ? 30000 : false,
   });
   const isLoading = roomsLoading || (validDates && availabilityLoading);
   const sourceRooms = validDates ? (availableRooms || []) : (rooms || []);
