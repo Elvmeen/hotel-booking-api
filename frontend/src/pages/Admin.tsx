@@ -93,7 +93,7 @@ export default function Admin() {
         const uploaded = [];
         for (const file of roomImages) uploaded.push(await api.uploadMedia(file, "room", saved.id));
         const urls = uploaded.map(item => item.url);
-        saved = await api.updateRoom(saved.id, { image_url: urls[0], images: JSON.stringify(urls) });
+        saved = await api.updateRoom(saved.id, { image_url: urls[0], images: urls });
       }
       return saved;
     },
