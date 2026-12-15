@@ -281,10 +281,12 @@ export const api = {
   },
   createBooking: async (data: { room_id: number; check_in: string; check_out: string; guests: number; special_requests?: string; payment_mode?: 'demo_success' | 'demo_fail' }): Promise<{ booking: Booking; payment: { amount: string; currency: string; method: string; status: string; transaction_ref: string; is_demo: boolean }; receipt: { reference: string; amount: string; currency: string } }> =>
     readJson(await authFetch('/api/bookings/checkout', { method: 'POST', body: JSON.stringify(data) })),
-  updateBooking: async (id: number, patch: Partial<Pick<Booking, 'status' | 'notes' | 'check_out'>> & { payment_mode?: 'demo_success' | 'demo_fail' }): Promise<any> => {
+  updateBooking: async (id: number, patch: Partial<Pick<Booking, 'status' | 'notes' | 'check_out'>> & { payment_mode?: 'demo_success' | 'demo_fail'; room_id?: number }): Promise<any> => {
     return readJson(await authFetch(`/api/bookings/${id}`, { method: 'PUT', body: JSON.stringify(patch) }));
   },
   cancelBooking: async (id: number): Promise<void> => api.updateBooking(id, { status: 'cancelled' }),
+  sendBookingOffer: async (id: number, offer_type: 'alternative_room' | 'refund', offered_room_id?: number): Promise<any> =>
+    readJson(await authFetch(`/api/bookings/${id}/offer`, { method: 'POST', body: JSON.stringify({ offer_type, offered_room_id }) })),
   createRoom: async (data: Partial<Room>): Promise<Room> =>
     readJson<Room>(await authFetch('/api/rooms', { method: 'POST', body: JSON.stringify(data) })),
   updateRoom: async (id: number, data: Partial<Room>): Promise<Room> =>
