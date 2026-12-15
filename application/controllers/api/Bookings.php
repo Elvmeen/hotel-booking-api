@@ -29,8 +29,10 @@ class Bookings extends Base_api
 
         $filters = [];
 
-        // Guests only see their own bookings. Administrators need explicit view permission.
-        if ($this->auth_user['role'] === 'admin') {
+        // Customer-portal sessions, including an administrator booking as a guest,
+        // can only see their own reservations. Admin management requires admin-portal login.
+        $customerPortal = ($this->auth_user['portal'] ?? 'customer') === 'customer';
+        if (!$customerPortal && $this->auth_user['role'] === 'admin') {
             $this->require_permission('bookings.view');
             if ($this->input->get('user_id')) $filters['user_id'] = (int) $this->input->get('user_id');
             if ($this->input->get('room_id')) $filters['room_id'] = (int) $this->input->get('room_id');
@@ -67,8 +69,10 @@ class Bookings extends Base_api
             $this->respond_not_found('Booking not found');
         }
 
-        // Administrators need reservation-view permission; guests can only see their own booking.
-        if ($this->auth_user['role'] === 'admin') {
+        // In the customer portal, every account is restricted to its own booking.
+        if (($this->auth_user['portal'] ?? 'customer') === 'customer') {
+            if ((int) $booking['user_id'] !== (int) $this->auth_user['id']) $this->respond_forbidden();
+        } elseif ($this->auth_user['role'] === 'admin') {
             $this->require_permission('bookings.view');
         } elseif ((int) $booking['user_id'] !== (int) $this->auth_user['id']) {
             $this->respond_forbidden();
@@ -130,22 +134,18 @@ class Bookings extends Base_api
             $this->respond_not_found('Booking not found');
         }
 
-        // Guests can only cancel their own pending booking
-        if ($this->auth_user['role'] !== 'admin') {
-            if ((int) $booking['user_id'] !== (int) $this->auth_user['id']) {
-                $this->respond_forbidden();
-            }
-            if (($booking['status'] ?? '') !== 'pending') {
-                $this->respond_error('Only pending bookings can be cancelled', 409);
-            }
+        // Customer-portal sessions can only cancel their own pending reservations,
+        // even when the underlying account also has administrator privileges.
+        $customerPortal = ($this->auth_user['portal'] ?? 'customer') === 'customer';
+        if ($customerPortal || $this->auth_user['role'] !== 'admin') {
+            if ((int) $booking['user_id'] !== (int) $this->auth_user['id']) $this->respond_forbidden();
+            if (($booking['status'] ?? '') !== 'pending') $this->respond_error('Only pending bookings can be cancelled', 409);
         }
 
         $data = $this->get_json_body();
 
         $allowed_statuses = ['pending', 'confirmed', 'checked_in', 'checked_out', 'completed', 'cancelled'];
-        if ($this->auth_user['role'] !== 'admin') {
-            $allowed_statuses = ['cancelled'];
-        }
+        if ($customerPortal || $this->auth_user['role'] !== 'admin') $allowed_statuses = ['cancelled'];
 
         $update = [];
 
@@ -156,7 +156,7 @@ class Bookings extends Base_api
             $update['status'] = $data['status'];
         }
 
-        if ($this->auth_user['role'] === 'admin') {
+        if (!$customerPortal && $this->auth_user['role'] === 'admin') {
             $this->require_permission('bookings.manage');
             if (isset($data['special_requests'])) $update['special_requests'] = $data['special_requests'];
             if (isset($data['notes']))            $update['notes'] = $data['notes'];
