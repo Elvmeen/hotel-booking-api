@@ -239,7 +239,7 @@ class Auth extends Base_api
                 'header' => "Authorization: Bearer " . $apiKey . "\r\n"
                     . "Content-Type: application/json\r\n"
                     . "User-Agent: GrandPalais/1.0\r\n"
-                    . "Idempotency-Key: grand-palais-password-reset-" . $tokenHash = hash('sha256', $token) . "\r\n",
+                    . "Idempotency-Key: grand-palais-password-reset-" . hash('sha256', $token) . "\r\n",
                 'content' => $payload,
                 'timeout' => 15,
                 'ignore_errors' => true,
