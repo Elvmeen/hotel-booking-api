@@ -277,6 +277,7 @@ export default function Dashboard() {
                   key={booking.id}
                   booking={booking}
                   onCancel={(id) => cancelMutation.mutate(id)}
+                  onExtend={(id, checkOut) => extendMutation.mutate({ id, checkOut })}
                 />
               ))}
             </AnimatePresence>
