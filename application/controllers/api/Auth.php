@@ -80,7 +80,12 @@ class Auth extends Base_api
 
     // POST /api/auth/forgot-password
     // Always return the same response so callers cannot discover registered emails.
-    public function forgot_password(): void
+    public function forgot_password(): void { $this->_forgot_password(false); }
+
+    // POST /api/auth/admin-forgot-password
+    public function admin_forgot_password(): void { $this->_forgot_password(true); }
+
+    private function _forgot_password(bool $adminOnly): void
     {
         $data = $this->get_json_body();
         $email = strtolower(trim((string) ($data['email'] ?? '')));
@@ -92,7 +97,7 @@ class Auth extends Base_api
         $genericMessage = 'If an active account uses that email, a password reset link will be sent shortly.';
         $user = $this->User_model->find_by_email($email);
 
-        if (!$user) {
+        if (!$user || ($adminOnly && ($user['role'] ?? '') !== 'admin') || (!$adminOnly && ($user['role'] ?? '') === 'admin')) {
             $this->respond_success(null, $genericMessage);
         }
 
@@ -149,7 +154,12 @@ class Auth extends Base_api
     }
 
     // POST /api/auth/reset-password
-    public function reset_password(): void
+    public function reset_password(): void { $this->_reset_password(false); }
+
+    // POST /api/auth/admin-reset-password
+    public function admin_reset_password(): void { $this->_reset_password(true); }
+
+    private function _reset_password(bool $adminOnly): void
     {
         $data = $this->get_json_body();
         $token = trim((string) ($data['token'] ?? ''));
@@ -169,10 +179,13 @@ class Auth extends Base_api
 
         // Atomically claim the token so simultaneous requests cannot reuse it.
         $this->db->trans_begin();
+        $roleCondition = $adminOnly
+            ? " AND user_id IN (SELECT id FROM users WHERE role = 'admin')"
+            : " AND user_id IN (SELECT id FROM users WHERE role <> 'admin')";
         $record = $this->db->query(
             "UPDATE password_reset_tokens
              SET used_at = NOW()
-             WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()
+             WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()" . $roleCondition . "
              RETURNING id, user_id",
             [$tokenHash]
         )->row_array();
@@ -211,7 +224,8 @@ class Auth extends Base_api
         }
 
         $baseUrl = rtrim($this->config->item('base_url') ?: 'https://grandpalais.vercel.app', '/');
-        $resetUrl = $baseUrl . '/reset-password#token=' . rawurlencode($token);
+        $resetPath = (($user['role'] ?? '') === 'admin') ? '/admin/reset-password' : '/reset-password';
+        $resetUrl = $baseUrl . $resetPath . '#token=' . rawurlencode($token);
         $safeName = htmlspecialchars((string) ($user['name'] ?? 'Guest'), ENT_QUOTES, 'UTF-8');
         $safeUrl = htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8');
         $from = getenv('RESEND_FROM_EMAIL') ?: 'Grand Palais <noreply@elvlab.info>';
