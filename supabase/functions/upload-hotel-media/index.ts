@@ -28,6 +28,14 @@ Deno.serve(async (req: Request) => {
     const roomId = String(form.get("room_id") || "");
     if (!(file instanceof File)) return respond({ error: "Choose an image to upload." }, 400);
     if (!["room", "home"].includes(kind)) return respond({ error: "Invalid image destination." }, 400);
+    let permissions = identity?.data?.admin_permissions || {};
+    if (typeof permissions === "string") {
+      try { permissions = JSON.parse(permissions); } catch { permissions = {}; }
+    }
+    const requiredPermission = kind === "home" ? "site.manage" : "rooms.manage";
+    if (!permissions?.full_access && !permissions?.[requiredPermission]) {
+      return respond({ error: "Your administrator account does not have permission to upload this image." }, 403);
+    }
     if (file.size < 1 || file.size > 8 * 1024 * 1024) return respond({ error: "Images must be smaller than 8 MB." }, 413);
     const mimeTypes: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
     const extension = mimeTypes[file.type];
