@@ -174,10 +174,18 @@ export const api = {
     finally { clearToken(); }
   },
   getMe: async (): Promise<User> => readJson<User>(await authFetch('/api/auth/me')),
-  getUsers: async (params?: Record<string, string>): Promise<ManagedUser[]> => {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '?per_page=100';
-    const data = await readJson<{ users: ManagedUser[] }>(await authFetch(`/api/users${query}`));
-    return data.users || [];
+  getUsers: async (): Promise<ManagedUser[]> => {
+    const all: ManagedUser[] = [];
+    let page = 1;
+    let lastPage = 1;
+    do {
+      const query = new URLSearchParams({ page: String(page), per_page: "100" });
+      const data = await readJson<{ users: ManagedUser[]; pagination?: { last_page?: number } }>(await authFetch(`/api/users?${query.toString()}`));
+      all.push(...(data.users || []));
+      lastPage = Math.max(1, Number(data.pagination?.last_page || 1));
+      page += 1;
+    } while (page <= lastPage);
+    return all;
   },
   updateUser: async (id: number, patch: Partial<Pick<ManagedUser, 'role' | 'status' | 'name' | 'phone'>>): Promise<ManagedUser> =>
     readJson<ManagedUser>(await authFetch(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify(patch) })),
