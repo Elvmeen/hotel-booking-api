@@ -1,10 +1,10 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { Filter, SlidersHorizontal, Users, BedDouble } from "lucide-react";
 
-import { api, getRoomImage, getRoomAmenities } from "@/lib/api";
+import { api, getRoomImage, getRoomAmenities, getSelectedCurrency, setSelectedCurrency, formatHotelPrice } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +29,10 @@ export default function Rooms() {
   const [priceRange, setPriceRange] = useState([1000]); // Max price
   const [checkIn, setCheckIn] = useState(searchParams.get("check_in") || "");
   const [checkOut, setCheckOut] = useState(searchParams.get("check_out") || "");
+  const { data: currencySettings } = useQuery({ queryKey: ["currency-settings"], queryFn: api.getCurrencySettings });
+  const [displayCurrency, setDisplayCurrency] = useState(getSelectedCurrency());
+  useEffect(() => { const sync = () => setDisplayCurrency(getSelectedCurrency()); window.addEventListener("hotel-currency-change", sync); return () => window.removeEventListener("hotel-currency-change", sync); }, []);
+  useEffect(() => { const enabled = currencySettings?.enabled_currencies || []; if (enabled.length && !enabled.includes(displayCurrency)) { setDisplayCurrency(currencySettings.base_currency); setSelectedCurrency(currencySettings.base_currency); } }, [currencySettings?.enabled_currencies?.join("|")]);
 
   const { data: rooms, isLoading: roomsLoading } = useQuery({
     queryKey: ["rooms"],
@@ -218,7 +222,7 @@ export default function Rooms() {
                         </div>
                       )}
                       <div className="absolute top-4 right-4 bg-background/90 backdrop-blur text-primary px-3 py-1 rounded-full text-sm font-bold shadow-sm">
-                        ${room.price_per_night} <span className="text-xs font-normal text-muted-foreground">/ night</span>
+                        {formatHotelPrice(room.price_per_night, displayCurrency, currencySettings?.base_currency || "NGN", currencySettings?.rates || {})} <span className="text-xs font-normal text-muted-foreground">/ night</span>
                       </div>
                     </div>
                     <CardContent className="p-6 flex-1 flex flex-col">
