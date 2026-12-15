@@ -24,7 +24,7 @@ class Site_settings extends Base_api
     {
         $this->require_permission('site.manage');
         $data = $this->get_json_body();
-        $allowed = ['home_hero_image', 'home_hero_images', 'admin_email_notifications', 'admin_notification_email'];
+        $allowed = ['home_hero_image', 'home_hero_images', 'admin_email_notifications', 'admin_notification_email', 'availability_mode'];
         $updated = [];
         foreach ($allowed as $key) {
             if (!array_key_exists($key, $data)) continue;
@@ -38,6 +38,8 @@ class Site_settings extends Base_api
             } elseif ($key === 'admin_email_notifications') {
                 if (!in_array(strtolower($value), ['true', 'false'], true)) $this->respond_validation_error([$key => 'Choose true or false.']);
                 $value = strtolower($value);
+            } elseif ($key === 'availability_mode') {
+                if (!in_array($value, ['standard', 'semi_safe', 'safe'], true)) $this->respond_validation_error([$key => 'Choose Standard, Semi-Safe or Safe mode.']);
             } elseif ($key === 'admin_notification_email') {
                 if ($value !== '' && !filter_var($value, FILTER_VALIDATE_EMAIL)) $this->respond_validation_error([$key => 'Enter a valid notification email address.']);
             }
