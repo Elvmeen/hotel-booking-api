@@ -1,4 +1,5 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
+import { Menu, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -6,6 +7,7 @@ import { Button } from "@/components/ui/button";
 export function Layout({ children }: { children: ReactNode }) {
   const { user, isAuthenticated, logout } = useAuth();
   const [location, setLocation] = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLogout = async () => {
     await logout();
@@ -51,6 +53,27 @@ export function Layout({ children }: { children: ReactNode }) {
                 </Button>
               </div>
             )}
+          </nav>
+          <button type="button" className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border/70 text-primary"
+            aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(open => !open)}>
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+        <div className={mobileMenuOpen ? "md:hidden border-t border-border/60 bg-background px-4 py-4" : "hidden"}>
+          <nav className="container mx-auto flex flex-col gap-1">
+            <Link href="/rooms" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-muted">Rooms &amp; Suites</Link>
+            {isAuthenticated ? <>
+              <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-muted">My Bookings</Link>
+              {user?.role === "admin" && <Link href="/admin" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-semibold text-amber-700 hover:bg-muted">Admin Panel</Link>}
+              <div className="mt-2 border-t border-border pt-3">
+                <p className="px-3 pb-2 text-xs text-muted-foreground">Signed in as {user?.name}</p>
+                <Button variant="outline" className="w-full" onClick={handleLogout}>Log out</Button>
+              </div>
+            </> : <div className="grid grid-cols-2 gap-2 pt-2">
+              <Button variant="outline" asChild><Link href="/login" onClick={() => setMobileMenuOpen(false)}>Login</Link></Button>
+              <Button asChild><Link href="/register" onClick={() => setMobileMenuOpen(false)}>Register</Link></Button>
+            </div>}
           </nav>
         </div>
       </header>
