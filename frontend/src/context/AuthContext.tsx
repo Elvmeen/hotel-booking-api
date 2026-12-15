@@ -10,6 +10,7 @@ interface AuthContextType {
   isLoading: boolean;
   portal: AuthPortal;
   login: (token: string, user: User) => void;
+  updateUser: (user: User) => void;
   logout: () => Promise<void>;
 }
 
@@ -66,6 +67,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     clearPrivateQueries();
   };
 
+  const updateUser = (userData: User) => setUser(userData);
+
   const logout = async () => {
     await api.logout(portal);
     setUser(null);
@@ -73,7 +76,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, portal, login, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, portal, login, updateUser, logout }}>
       {children}
     </AuthContext.Provider>
   );
