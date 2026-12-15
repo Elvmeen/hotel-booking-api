@@ -30,6 +30,7 @@ function StatusBadge({ status }: { status: Booking['status'] }) {
     confirmed: { icon: CheckCircle2, label: 'Confirmed', className: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
     checked_in: { icon: CheckCircle2, label: 'Checked in', className: 'bg-blue-100 text-blue-800 border-blue-200' },
     checked_out: { icon: CheckCircle2, label: 'Checked out', className: 'bg-slate-100 text-slate-800 border-slate-200' },
+    completed: { icon: CheckCircle2, label: 'Completed', className: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
     cancelled: { icon: XCircle, label: 'Cancelled', className: 'bg-red-100 text-red-700 border-red-200' },
   };
   const { icon: Icon, label, className } = variants[status] || variants.pending;
