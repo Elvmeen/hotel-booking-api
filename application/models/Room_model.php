@@ -49,7 +49,7 @@ class Room_model extends CI_Model
         $check_out_esc = $this->db->escape($check_out);
         $this->db->where("r.id NOT IN (
             SELECT b.room_id FROM bookings b
-            WHERE b.status IN ('confirmed','pending')
+            WHERE b.status IN ('confirmed','pending','checked_in')
               AND b.check_in < {$check_out_esc}
               AND b.check_out > {$check_in_esc}
         )", NULL, FALSE);
