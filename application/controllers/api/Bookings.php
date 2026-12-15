@@ -277,6 +277,8 @@ class Bookings extends Base_api
             $this->db->insert('payments', [
                 'booking_id' => $id,
                 'amount' => $extraAmount,
+                'currency_code' => (string)($booking['currency_code'] ?? 'USD'),
+                'exchange_rate' => (float)($booking['exchange_rate'] ?? 1),
                 'method' => 'online',
                 'status' => 'completed',
                 'transaction_ref' => $paymentReference,
@@ -289,7 +291,7 @@ class Bookings extends Base_api
             }
             $this->db->trans_commit();
             $updatedBooking = $this->Booking_model->find($id);
-            $payment = ['amount' => number_format($extraAmount, 2, '.', ''), 'currency' => 'USD', 'transaction_ref' => $paymentReference, 'is_demo' => true];
+            $payment = ['amount' => number_format($extraAmount, 2, '.', ''), 'currency' => (string)($booking['currency_code'] ?? 'USD'), 'transaction_ref' => $paymentReference, 'is_demo' => true];
             $this->_send_booking_email($updatedBooking, 'extension', $payment);
             $this->_notify_admin_extension($updatedBooking, $oldCheckout);
             $this->respond_success(['booking' => $updatedBooking, 'payment' => $payment], 'Your stay has been extended. The extra payment was simulated successfully.');
@@ -360,6 +362,7 @@ class Bookings extends Base_api
         $checkIn = htmlspecialchars((string) ($booking['check_in'] ?? ''), ENT_QUOTES, 'UTF-8');
         $checkOut = htmlspecialchars((string) ($booking['check_out'] ?? ''), ENT_QUOTES, 'UTF-8');
         $amount = htmlspecialchars((string) ($booking['total_price'] ?? '0.00'), ENT_QUOTES, 'UTF-8');
+        $currency = htmlspecialchars(strtoupper((string)($booking['currency_code'] ?? 'USD')), ENT_QUOTES, 'UTF-8');
 
         $subjects = [
             'receipt' => 'Demo payment receipt · ' . $reference,
@@ -394,7 +397,7 @@ class Bookings extends Base_api
             $transaction = htmlspecialchars((string) ($payment['transaction_ref'] ?? ''), ENT_QUOTES, 'UTF-8');
             $paidAmount = htmlspecialchars((string) ($payment['amount'] ?? ''), ENT_QUOTES, 'UTF-8');
             $extra = '<p><strong>Demo transaction:</strong> ' . $transaction . '</p>'
-                . '<p><strong>Amount recorded:</strong> $' . $paidAmount . '</p>'
+                . '<p><strong>Amount recorded:</strong> ' . htmlspecialchars(strtoupper((string)($payment['currency'] ?? $booking['currency_code'] ?? 'USD')), ENT_QUOTES, 'UTF-8') . ' ' . $paidAmount . '</p>'
                 . '<p style="color:#9a3412"><strong>TEST ONLY:</strong> No real money was collected.</p>';
         }
 
@@ -405,7 +408,7 @@ class Bookings extends Base_api
             . '<p><strong>Room:</strong> ' . $room . '</p>'
             . '<p><strong>Check-in:</strong> ' . $checkIn . '</p>'
             . '<p><strong>Check-out:</strong> ' . $checkOut . '</p>'
-            . '<p><strong>Booking total:</strong> $' . $amount . '</p>'
+            . '<p><strong>Booking total:</strong> ' . $currency . ' ' . $amount . '</p>'
             . $extra . '<p>Grand Palais Hotel</p></div>';
 
         return $this->_send_resend_email(
@@ -443,6 +446,7 @@ class Bookings extends Base_api
         $guest = htmlspecialchars((string) ($booking['guest_name'] ?? 'Guest'), ENT_QUOTES, 'UTF-8');
         $room = htmlspecialchars((string) ($booking['room_type'] ?? 'Room'), ENT_QUOTES, 'UTF-8');
         $amount = htmlspecialchars((string) ($booking['total_price'] ?? '0.00'), ENT_QUOTES, 'UTF-8');
+        $currency = htmlspecialchars(strtoupper((string)($booking['currency_code'] ?? 'USD')), ENT_QUOTES, 'UTF-8');
         $adminUrl = rtrim((string) (getenv('APP_URL') ?: 'https://grandpalais.vercel.app'), '/') . '/admin/login';
         $safeAdminUrl = htmlspecialchars($adminUrl, ENT_QUOTES, 'UTF-8');
         $html = '<div style="font-family:Arial,sans-serif;color:#172033"><h2>New booking received</h2>'
@@ -450,7 +454,7 @@ class Bookings extends Base_api
             . '<p><strong>Reference:</strong> ' . $ref . '</p>'
             . '<p><strong>Guest:</strong> ' . $guest . '</p>'
             . '<p><strong>Room:</strong> ' . $room . '</p>'
-            . '<p><strong>Amount:</strong> $' . $amount . '</p>'
+            . '<p><strong>Amount:</strong> ' . $currency . ' ' . $amount . '</p>'
             . '<p style="margin:24px 0"><a href="' . $safeAdminUrl . '" style="display:inline-block;background:#14243a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:bold">Open Admin Panel</a></p>'
             . '<p style="font-size:12px;color:#667085">You may need to sign in before viewing the reservation.</p></div>';
         $this->_send_resend_email($recipient, 'New booking awaiting approval · ' . $ref, $html);
