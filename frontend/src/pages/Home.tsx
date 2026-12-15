@@ -7,7 +7,7 @@ import { DayPicker } from "react-day-picker";
 import "react-day-picker/dist/style.css";
 import { motion } from "framer-motion";
 
-import { api, getRoomImage } from "@/lib/api";
+import { api, getRoomImage, getSelectedCurrency, setSelectedCurrency, formatHotelPrice } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -22,6 +22,17 @@ export default function Home() {
   const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({});
   const [guests, setGuests] = useState("1");
   const { data: siteSettings } = useQuery({ queryKey: ["site-settings"], queryFn: api.getSiteSettings });
+  const { data: currencySettings } = useQuery({ queryKey: ["currency-settings"], queryFn: api.getCurrencySettings });
+  const [displayCurrency, setDisplayCurrency] = useState(getSelectedCurrency());
+  useEffect(() => {
+    const syncCurrency = () => setDisplayCurrency(getSelectedCurrency());
+    window.addEventListener("hotel-currency-change", syncCurrency);
+    return () => window.removeEventListener("hotel-currency-change", syncCurrency);
+  }, []);
+  useEffect(() => {
+    const enabled = currencySettings?.enabled_currencies || [];
+    if (enabled.length && !enabled.includes(displayCurrency)) { setDisplayCurrency(currencySettings.base_currency); setSelectedCurrency(currencySettings.base_currency); }
+  }, [currencySettings?.enabled_currencies?.join("|")]);
   const heroImages = (() => {
     try { const parsed = JSON.parse(siteSettings?.home_hero_images || "[]"); if (Array.isArray(parsed) && parsed.length) return parsed.filter((value: unknown) => typeof value === "string"); } catch { /* Legacy single-image setting. */ }
     return [siteSettings?.home_hero_image || DEFAULT_HERO];
@@ -126,7 +137,7 @@ export default function Home() {
                         <img src={getRoomImage(room)} alt={room.type} loading="lazy"
                           onError={(event) => { event.currentTarget.src = DEFAULT_HERO; }}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-                        <div className="absolute top-4 right-4 bg-background/90 backdrop-blur text-primary px-3 py-1 text-sm font-semibold rounded-full">${room.price_per_night} / night</div>
+                        <div className="absolute top-4 right-4 bg-background/90 backdrop-blur text-primary px-3 py-1 text-sm font-semibold rounded-full">{formatHotelPrice(room.price_per_night, displayCurrency, currencySettings?.base_currency || "NGN", currencySettings?.rates || {})} / night</div>
                       </div>
                       <CardContent className="p-6">
                         <div className="flex justify-between items-start mb-4"><h3 className="text-xl font-serif font-bold capitalize">{room.type}</h3><Badge variant="secondary" className="font-mono">{room.capacity} Guests</Badge></div>
