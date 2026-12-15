@@ -17,6 +17,7 @@ $route['api/auth/login']['POST']    = 'api/auth/login';
 $route['api/auth/register']['POST'] = 'api/auth/register';
 $route['api/auth/logout']['POST']   = 'api/auth/logout';
 $route['api/auth/me']['GET']        = 'api/auth/me';
+$route['api/auth/profile']['PUT'] = 'api/auth/update_profile';
 $route['api/auth/customer-session']['POST'] = 'api/auth/customer_session';
 $route['api/auth/forgot-password']['POST'] = 'api/auth/forgot_password';
 $route['api/auth/reset-password']['POST']  = 'api/auth/reset_password';
@@ -74,6 +75,8 @@ $route['room/(:num)']        = 'frontend/room/$1';
 $route['login']              = 'frontend/login';
 $route['register']           = 'frontend/register';
 $route['dashboard']          = 'frontend/dashboard';
+$route['contact']             = 'frontend/contact';
+$route['profile']             = 'frontend/profile';
 
 /* -------------------------------------------------------
  | Admin Dashboard (Web Interface)
