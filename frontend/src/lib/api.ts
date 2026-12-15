@@ -182,9 +182,9 @@ export const api = {
     if (!res.ok) throw new Error(json.message || 'This reset link is invalid or has expired.');
     return json.message || 'Your password has been updated.';
   },
-  register: async (name: string, email: string, password: string): Promise<{ token: string; user: User }> => {
+  register: async (name: string, email: string, password: string, phone?: string): Promise<{ token: string; user: User }> => {
     const res = await fetch(`${API_BASE_URL}/api/auth/register`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, password }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, password, phone: phone?.trim() || null }),
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.message || 'Registration failed');
