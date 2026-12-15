@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-export default function ResetPassword() {
+export default function ResetPassword({ adminMode = false }: { adminMode?: boolean }) {
   const [, setLocation] = useLocation();
   const token = new URLSearchParams(window.location.hash.slice(1)).get("token") || new URLSearchParams(window.location.search).get("token") || "";
   const [password, setPassword] = useState("");
@@ -29,7 +29,8 @@ export default function ResetPassword() {
     }
     setIsLoading(true);
     try {
-      await api.resetPassword(token, password);
+      if (adminMode) await api.resetAdminPassword(token, password);
+      else await api.resetPassword(token, password);
       setComplete(true);
     } catch (err: any) {
       setError(err.message || "This reset link is invalid or has expired. Request a new one.");
@@ -48,15 +49,15 @@ export default function ResetPassword() {
         <Card className="border-border/50 shadow-lg">
           <CardHeader>
             <CardTitle className="font-serif text-2xl text-primary">{complete ? "Password updated" : "Choose a new password"}</CardTitle>
-            <CardDescription>{complete ? "Your Grand Palais password has been changed successfully." : "Create a new password for your account. Reset links expire after 30 minutes and can only be used once."}</CardDescription>
+            <CardDescription>{complete ? "{adminMode ? "Your administrator password has been changed successfully." : "Your Grand Palais password has been changed successfully."}" : "{adminMode ? "Create a new password for the administrator account. Reset links expire after 30 minutes and can only be used once." : "Create a new password for your account. Reset links expire after 30 minutes and can only be used once."}"}</CardDescription>
           </CardHeader>
           <CardContent>
             {complete ? (
-              <Button className="w-full h-11" onClick={() => setLocation("/login")}>Continue to sign in</Button>
+              <Button className="w-full h-11" onClick={() => setLocation(adminMode ? "/admin/login" : "/login")}>Continue to sign in</Button>
             ) : !token ? (
               <div className="space-y-4">
                 <p className="text-sm text-destructive">This reset link is missing or invalid.</p>
-                <Button className="w-full" onClick={() => setLocation("/forgot-password")}>Request a new link</Button>
+                <Button className="w-full" onClick={() => setLocation(adminMode ? "/admin/forgot-password" : "/forgot-password")}>Request a new link</Button>
               </div>
             ) : (
               <form onSubmit={onSubmit} className="space-y-5">
