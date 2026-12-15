@@ -18,6 +18,7 @@ const registerSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Please enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),
+  phone: z.string().max(30, "Phone number is too long").optional(),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords do not match",
@@ -43,7 +44,7 @@ export default function Register() {
   const onSubmit = async (data: RegisterForm) => {
     setIsLoading(true);
     try {
-      const result = await api.register(data.name, data.email, data.password);
+      const result = await api.register(data.name, data.email, data.password, data.phone);
       login(result.token, result.user);
       toast({
         title: "Account created!",
@@ -101,6 +102,11 @@ export default function Register() {
                 )}
               </div>
 
+              <div className="space-y-2">
+                <Label htmlFor="phone" className="text-sm font-medium">Phone Number <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                <Input id="phone" type="tel" placeholder="+234 800 000 0000" autoComplete="tel" className="h-11" {...register("phone")} />
+                {errors.phone && <p className="text-destructive text-xs mt-1">{errors.phone.message}</p>}
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-sm font-medium">Email Address</Label>
                 <Input
@@ -178,6 +184,11 @@ export default function Register() {
                 )}
               </Button>
             </form>
+            <div className="mt-4">
+              <Button type="button" variant="outline" className="w-full h-11" onClick={() => toast({ title: "Google sign-in is not connected yet", description: "The Google option is displayed as a setup placeholder. OAuth credentials are required before it can sign you in." })}>
+                <span className="mr-2 font-bold text-lg">G</span> Continue with Google
+              </Button>
+            </div>
 
             <div className="mt-6 pt-6 border-t border-border text-center">
               <p className="text-sm text-muted-foreground">
