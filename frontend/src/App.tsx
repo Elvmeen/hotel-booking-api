@@ -9,6 +9,8 @@ import Rooms from "@/pages/Rooms";
 import RoomDetail from "@/pages/RoomDetail";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
+import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
 import Dashboard from "@/pages/Dashboard";
 import Admin from "@/pages/Admin";
 import NotFound from "@/pages/not-found";
@@ -27,6 +29,8 @@ function Router() {
             <Route path="/rooms/:id" component={RoomDetail} />
             <Route path="/login" component={Login} />
             <Route path="/register" component={Register} />
+            <Route path="/forgot-password" component={ForgotPassword} />
+            <Route path="/reset-password" component={ResetPassword} />
             <Route path="/dashboard" component={Dashboard} />
             <Route component={NotFound} />
           </Switch>
