@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useLocation } from 'wouter';
-import { api, User, AuthPortal, getToken, setToken, clearToken } from '@/lib/api';
+import { api, getToken, setToken, clearToken } from '@/lib/api';
+import type { User, AuthPortal } from '@/lib/api';
 import { useQueryClient } from '@tanstack/react-query';
 
 interface AuthContextType {
