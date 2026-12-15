@@ -85,6 +85,7 @@ export default function Admin() {
   const [heroImages, setHeroImages] = useState<File[]>([]);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [notificationEmail, setNotificationEmail] = useState("");
+  const [availabilityMode, setAvailabilityMode] = useState("standard");
   const [baseCurrency, setBaseCurrency] = useState("NGN");
   const [enabledCurrencies, setEnabledCurrencies] = useState<string[]>(["NGN", "USD", "GBP", "EUR"]);
   const [customCurrencyRates, setCustomCurrencyRates] = useState<Record<string, string>>({});
@@ -124,7 +125,7 @@ export default function Admin() {
   if (inventoryCheckIn && inventoryCheckOut && inventoryCheckOut > inventoryCheckIn && !availabilityQuery.isError) { const availableIds = new Set(availableForDates.map(room => String(room.id))); rooms.forEach(room => { if (String(room.status).toLowerCase() === "inactive") return; const stats = inventoryByType[room.type || "Uncategorised"]; if (!stats) return; if (availableIds.has(String(room.id))) stats.available += 1; else if (String(room.status).toLowerCase() === "maintenance") stats.unavailable += 1; }); Object.values(inventoryByType).forEach(stats => { stats.booked = Math.max(0, stats.total - stats.available - stats.unavailable); }); }
   const heroGallery = (() => { try { const parsed = JSON.parse(settingsQuery.data?.home_hero_images || "[]"); if (Array.isArray(parsed) && parsed.length) return parsed.filter((value: unknown) => typeof value === "string"); } catch { /* Use the legacy single-image setting. */ } return settingsQuery.data?.home_hero_image ? [settingsQuery.data.home_hero_image] : [DEFAULT_HERO]; })();
   const heroCurrent = heroGallery[0] || DEFAULT_HERO;
-  useEffect(() => { if (settingsQuery.data) { setNotificationsEnabled(settingsQuery.data.admin_email_notifications !== "false"); setNotificationEmail(settingsQuery.data.admin_notification_email || ""); } }, [settingsQuery.data]);
+  useEffect(() => { if (settingsQuery.data) { setNotificationsEnabled(settingsQuery.data.admin_email_notifications !== "false"); setNotificationEmail(settingsQuery.data.admin_notification_email || ""); setAvailabilityMode(settingsQuery.data.availability_mode || "standard"); } }, [settingsQuery.data]);
   useEffect(() => { if (currencyQuery.data) { setBaseCurrency(currencyQuery.data.base_currency || "NGN"); setEnabledCurrencies(currencyQuery.data.enabled_currencies || [currencyQuery.data.base_currency || "NGN"]); setCustomCurrencyRates(Object.fromEntries(Object.entries(currencyQuery.data.custom_rates || {}).map(([key, value]) => [key, String(value)]))); } }, [currencyQuery.data]);
   const totalRevenue = bookings.filter(b => b.status !== "cancelled").reduce((sum, b) => sum + Number(b.total_price || 0), 0);
   const pendingCount = bookings.filter(b => b.status === "pending").length;
@@ -296,6 +297,17 @@ export default function Admin() {
     } finally { setSavingHero(false); }
   };
 
+  const saveAvailabilityMode = async () => {
+    setSavingHero(true);
+    try {
+      await api.updateSiteSettings({ availability_mode: availabilityMode });
+      await queryClient.invalidateQueries({ queryKey: ["admin-site-settings"] });
+      await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
+      toast({ title: "Availability privacy mode saved", description: availabilityMode === "standard" ? "Normal availability checks are active." : availabilityMode === "semi_safe" ? "Exact availability counts are hidden. Unavailable requests will be sent for administrator review." : "Availability is hidden and all new requests require administrator allocation and confirmation." });
+    } catch (error: any) { toast({ variant: "destructive", title: "Could not save availability mode", description: error.message }); }
+    finally { setSavingHero(false); }
+  };
+
   const saveCurrencySettings = async () => {
     setSavingHero(true);
     try {
@@ -402,6 +414,21 @@ export default function Admin() {
               <label className="flex items-center gap-3 text-sm font-medium"><input type="checkbox" checked={notificationsEnabled} onChange={e => setNotificationsEnabled(e.target.checked)} className="h-4 w-4 accent-primary" /> Email me about new bookings and stay extensions</label>
               <div className="space-y-1"><label className="text-sm font-medium" htmlFor="admin-notification-email">Notification email</label><Input id="admin-notification-email" type="email" placeholder="Leave blank to use the primary admin email" value={notificationEmail} onChange={e => setNotificationEmail(e.target.value)} /></div>
               <Button onClick={saveNotificationSettings} disabled={savingHero}>Save notification settings</Button>
+            </CardContent>
+          </Card>
+          <Card className="mt-5 border-border/60 shadow-sm">
+            <CardHeader><CardTitle className="font-serif text-lg text-primary">Public availability privacy</CardTitle><p className="text-sm text-muted-foreground">Control how much room availability information visitors can see and whether unavailable requests can be submitted.</p></CardHeader>
+            <CardContent className="space-y-4">
+              <select value={availabilityMode} onChange={e=>setAvailabilityMode(e.target.value)} className="h-10 w-full max-w-sm rounded-md border border-input bg-background px-3 text-sm">
+                <option value="standard">Standard Mode</option><option value="semi_safe">Semi-Safe Mode</option><option value="safe">Safe Mode</option>
+              </select>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                <p><strong className="text-foreground">Standard:</strong> normal availability checks and availability information.</p>
+                <p><strong className="text-foreground">Semi-Safe:</strong> hide exact available-room counts. Requests for unavailable rooms can be submitted, but remain pending for admin review.</p>
+                <p><strong className="text-foreground">Safe:</strong> hide availability information and accept blind requests. Every request remains pending until an administrator checks and allocates a room.</p>
+              </div>
+              <p className="text-xs text-amber-700">A request in Safe or Semi-Safe mode is not a confirmed reservation. The system will still prevent an administrator from confirming an overlapping room allocation.</p>
+              <Button onClick={saveAvailabilityMode} disabled={savingHero}>Save availability mode</Button>
             </CardContent>
           </Card>
         </TabsContent>
