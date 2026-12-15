@@ -90,6 +90,9 @@ export default function Login() {
                 )}
               </div>
 
+              <div className="flex justify-end -mb-3">
+                <Link href="/forgot-password" className="text-xs font-medium text-primary hover:underline">Forgot password?</Link>
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="password" className="text-sm font-medium">Password</Label>
                 <div className="relative">
