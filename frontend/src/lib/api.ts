@@ -53,12 +53,20 @@ const roomImageFallbacks: Record<string, string> = {
   'family room': 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&q=85',
   'executive suite': 'https://images.unsplash.com/photo-1629140727571-9b5c6f6267b4?w=1200&q=85',
 };
-export const getRoomImage = (room: Pick<Room, 'type' | 'image_url'>): string => {
-  const image = room.image_url?.trim();
-  if (image && (/^https?:\/\//i.test(image) || image.startsWith('/'))) return image;
-  return roomImageFallbacks[room.type.trim().toLowerCase()] ||
-    'https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?w=1200&q=85';
+export const getRoomImages = (room: Pick<Room, 'type' | 'image_url' | 'images'>): string[] => {
+  const candidates: string[] = [];
+  if (room.images) {
+    try {
+      const parsed = JSON.parse(room.images);
+      if (Array.isArray(parsed)) candidates.push(...parsed.map(String));
+    } catch { /* Older records may not contain JSON image arrays. */ }
+  }
+  if (room.image_url) candidates.unshift(room.image_url);
+  const valid = [...new Set(candidates.map(value => value.trim()).filter(value => /^https?:\/\//i.test(value) || value.startsWith('/')))];
+  if (valid.length) return valid.slice(0, 10);
+  return [roomImageFallbacks[room.type.trim().toLowerCase()] || 'https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?w=1200&q=85'];
 };
+export const getRoomImage = (room: Pick<Room, 'type' | 'image_url' | 'images'>): string => getRoomImages(room)[0];
 export const getRoomAmenities = (value?: string | null): string[] => {
   if (!value) return [];
   try {
