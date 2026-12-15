@@ -44,12 +44,12 @@ export default function ResetPassword({ adminMode = false }: { adminMode?: boole
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="inline-block font-serif text-3xl font-bold text-primary mb-2">Grand Palais</Link>
-          <p className="text-muted-foreground text-sm">Secure account recovery</p>
+          <p className="text-muted-foreground text-sm">{adminMode ? "Administrator account security" : "Secure account recovery"}</p>
         </div>
         <Card className="border-border/50 shadow-lg">
           <CardHeader>
-            <CardTitle className="font-serif text-2xl text-primary">{complete ? "Password updated" : "Choose a new password"}</CardTitle>
-            <CardDescription>{complete ? "{adminMode ? "Your administrator password has been changed successfully." : "Your Grand Palais password has been changed successfully."}" : "{adminMode ? "Create a new password for the administrator account. Reset links expire after 30 minutes and can only be used once." : "Create a new password for your account. Reset links expire after 30 minutes and can only be used once."}"}</CardDescription>
+            <CardTitle className="font-serif text-2xl text-primary">{complete ? (adminMode ? "Administrator password updated" : "Password updated") : (adminMode ? "Set a new administrator password" : "Choose a new password")}</CardTitle>
+            <CardDescription>{complete ? (adminMode ? "Your Grand Palais administrator password has been changed successfully." : "Your Grand Palais password has been changed successfully.") : (adminMode ? "Create a new password for the administrator account. Reset links expire after 30 minutes and can only be used once." : "Create a new password for your account. Reset links expire after 30 minutes and can only be used once.")}</CardDescription>
           </CardHeader>
           <CardContent>
             {complete ? (
