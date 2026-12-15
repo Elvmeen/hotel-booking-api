@@ -4,7 +4,7 @@ import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { Filter, SlidersHorizontal, Users, BedDouble } from "lucide-react";
 
-import { api } from "@/lib/api";
+import { api, getRoomImage, getRoomAmenities } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -70,11 +70,11 @@ export default function Rooms() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Types</SelectItem>
-                    <SelectItem value="single">Single</SelectItem>
-                    <SelectItem value="double">Double</SelectItem>
-                    <SelectItem value="suite">Suite</SelectItem>
-                    <SelectItem value="deluxe">Deluxe</SelectItem>
-                    <SelectItem value="presidential">Presidential</SelectItem>
+                    <SelectItem value="Standard Room">Standard Room</SelectItem>
+                    <SelectItem value="Deluxe Room">Deluxe Room</SelectItem>
+                    <SelectItem value="Suite">Suite</SelectItem>
+                    <SelectItem value="Family Room">Family Room</SelectItem>
+                    <SelectItem value="Executive Suite">Executive Suite</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -161,9 +161,9 @@ export default function Rooms() {
                 >
                   <Card className="h-full flex flex-col overflow-hidden group hover:shadow-lg transition-all border-border/60">
                     <div className="h-56 relative overflow-hidden bg-muted">
-                      {room.image_url ? (
+                      {getRoomImage(room) ? (
                         <img 
-                          src={room.image_url} 
+                          src={getRoomImage(room)} 
                           alt={room.type} 
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                         />
@@ -195,14 +195,14 @@ export default function Rooms() {
                       </p>
                       
                       <div className="flex flex-wrap gap-2 mb-6">
-                        {(room.amenities ? room.amenities.split(',').slice(0, 3) : ['Wi-Fi', 'Room Service', 'Mini Bar']).map((amenity: string, i: number) => (
+                        {(getRoomAmenities(room.amenities).length ? getRoomAmenities(room.amenities) : ['Wi-Fi', 'Room Service', 'Mini Bar']).slice(0, 3).map((amenity: string, i: number) => (
                           <Badge key={i} variant="secondary" className="text-xs bg-muted/50 text-muted-foreground">
                             {amenity.trim()}
                           </Badge>
                         ))}
-                        {(room.amenities?.split(',').length > 3) && (
+                        {(getRoomAmenities(room.amenities).length > 3) && (
                           <Badge variant="secondary" className="text-xs bg-muted/50 text-muted-foreground">
-                            +{room.amenities.split(',').length - 3} more
+                            +{getRoomAmenities(room.amenities).length - 3} more
                           </Badge>
                         )}
                       </div>
