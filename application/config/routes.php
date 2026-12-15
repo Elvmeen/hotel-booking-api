@@ -46,6 +46,7 @@ $route['api/rooms/available']['GET']    = 'api/rooms/available';
 $route['api/bookings']['GET']           = 'api/bookings/index';
 $route['api/bookings/(:num)']['GET']    = 'api/bookings/show/$1';
 $route['api/bookings']['POST']          = 'api/bookings/create';
+$route['api/bookings/checkout']['POST'] = 'api/bookings/checkout';
 $route['api/bookings/(:num)']['PUT']    = 'api/bookings/update/$1';
 $route['api/bookings/(:num)']['PATCH']  = 'api/bookings/update/$1';
 $route['api/bookings/(:num)']['DELETE'] = 'api/bookings/delete/$1';
