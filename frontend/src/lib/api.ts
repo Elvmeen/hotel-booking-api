@@ -245,6 +245,8 @@ export const api = {
     finally { clearToken(portal); }
   },
   getMe: async (portal: AuthPortal = getActivePortal()): Promise<User> => readJson<User>(await authFetch('/api/auth/me', {}, portal)),
+  updateMyProfile: async (patch: { name: string; email: string; phone: string }): Promise<User> =>
+    readJson<User>(await authFetch('/api/auth/profile', { method: 'PUT', body: JSON.stringify(patch) }, 'customer')),
   getUsers: async (): Promise<ManagedUser[]> => {
     const all: ManagedUser[] = [];
     let page = 1;
