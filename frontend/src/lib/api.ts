@@ -26,7 +26,7 @@ export interface Room {
   price_per_night: string;
   description: string;
   amenities: string;
-  images?: string;
+  images?: string | string[];
   image_url: string | null;
   status: string;
   created_at: string;
@@ -55,7 +55,8 @@ const roomImageFallbacks: Record<string, string> = {
 };
 export const getRoomImages = (room: Pick<Room, 'type' | 'image_url' | 'images'>): string[] => {
   const candidates: string[] = [];
-  if (room.images) {
+  if (Array.isArray(room.images)) candidates.push(...room.images.map(String));
+  else if (room.images) {
     try {
       const parsed = JSON.parse(room.images);
       if (Array.isArray(parsed)) candidates.push(...parsed.map(String));
