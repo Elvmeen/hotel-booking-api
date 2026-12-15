@@ -314,6 +314,31 @@ class Auth extends Base_api
         $this->respond_success($this->auth_user);
     }
 
+    // PUT /api/auth/profile
+    public function update_profile(): void
+    {
+        $this->require_auth();
+        $data = $this->get_json_body();
+        $userId = (int)($this->auth_user['id'] ?? 0);
+        if ($userId < 1) $this->respond_unauthorized('Please sign in again.');
+
+        $name = trim((string)($data['name'] ?? $this->auth_user['name'] ?? ''));
+        $email = strtolower(trim((string)($data['email'] ?? $this->auth_user['email'] ?? '')));
+        $phone = trim((string)($data['phone'] ?? $this->auth_user['phone'] ?? ''));
+        $errors = [];
+        if ($name === '' || strlen($name) > 100) $errors['name'] = 'Enter a name of 1 to 100 characters.';
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) $errors['email'] = 'Enter a valid email address.';
+        if (strlen($phone) > 30) $errors['phone'] = 'Phone number must not exceed 30 characters.';
+        if ($errors) $this->respond_validation_error($errors);
+        if ($this->User_model->email_exists($email, $userId)) $this->respond_error('That email address is already used by another account.', 409);
+
+        $this->User_model->update($userId, ['name' => $name, 'email' => $email, 'phone' => ($phone !== '' ? $phone : null)]);
+        $updated = $this->User_model->find($userId);
+        if (!$updated) $this->respond_error('Your profile could not be loaded after saving.', 500);
+        $updated['portal'] = $this->auth_user['portal'] ?? 'customer';
+        $this->respond_success($updated, 'Your profile has been updated.');
+    }
+
     // -----------------------------------------------------------------------
     // Internals
     // -----------------------------------------------------------------------
