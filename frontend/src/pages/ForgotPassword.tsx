@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-export default function ForgotPassword() {
+export default function ForgotPassword({ adminMode = false }: { adminMode?: boolean }) {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -18,7 +18,8 @@ export default function ForgotPassword() {
     setError("");
     setIsLoading(true);
     try {
-      await api.requestPasswordReset(email.trim());
+      if (adminMode) await api.requestAdminPasswordReset(email.trim());
+      else await api.requestPasswordReset(email.trim());
       setSubmitted(true);
     } catch (err: any) {
       setError(err.message || "We could not process your request. Please try again.");
@@ -32,12 +33,12 @@ export default function ForgotPassword() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="inline-block font-serif text-3xl font-bold text-primary mb-2">Grand Palais</Link>
-          <p className="text-muted-foreground text-sm">Secure account recovery</p>
+          <p className="text-muted-foreground text-sm">{adminMode ? "Administrator account recovery" : "Secure account recovery"}</p>
         </div>
         <Card className="border-border/50 shadow-lg">
           <CardHeader>
-            <CardTitle className="font-serif text-2xl text-primary">Forgot your password?</CardTitle>
-            <CardDescription>Enter the email address linked to your Grand Palais account. We will send a secure reset link if the account exists.</CardDescription>
+            <CardTitle className="font-serif text-2xl text-primary">{adminMode ? "Reset administrator password" : "Forgot your password?"}</CardTitle>
+            <CardDescription>{adminMode ? "Enter the administrator email address. We will send a secure administrator reset link if the account exists." : "Enter the email address linked to your Grand Palais account. We will send a secure reset link if the account exists."}</CardDescription>
           </CardHeader>
           <CardContent>
             {submitted ? (
@@ -60,7 +61,7 @@ export default function ForgotPassword() {
               </form>
             )}
             <div className="mt-6 pt-5 border-t border-border text-center">
-              <Link href="/login" className="inline-flex items-center gap-2 text-sm text-primary hover:underline"><ArrowLeft className="h-4 w-4" /> Back to sign in</Link>
+              <Link href={adminMode ? "/admin/login" : "/login"} className="inline-flex items-center gap-2 text-sm text-primary hover:underline"><ArrowLeft className="h-4 w-4" /> Back to sign in</Link>
             </div>
           </CardContent>
         </Card>
