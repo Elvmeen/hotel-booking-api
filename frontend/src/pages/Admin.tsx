@@ -219,6 +219,7 @@ export default function Admin() {
       const urls = uploaded.map(item => item.url);
       await api.updateSiteSettings({ home_hero_images: JSON.stringify(urls), home_hero_image: urls[0] || "" });
       await queryClient.invalidateQueries({ queryKey: ["admin-site-settings"] });
+      await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
       setHeroImages([]);
       toast({ title: "Homepage gallery updated", description: urls.length + " photographs will rotate on the homepage." });
     } catch (error: any) {
@@ -230,7 +231,6 @@ export default function Admin() {
     setSavingHero(true);
     try {
       await api.updateSiteSettings({ home_hero_image: "", home_hero_images: "[]" });
-      await queryClient.invalidateQueries({ queryKey: ["admin-site-settings"] });
       await queryClient.invalidateQueries({ queryKey: ["admin-site-settings"] });
       await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
       setHeroImages([]);
