@@ -347,12 +347,14 @@ class Bookings extends Base_api
     private function _send_booking_email(?array $booking, string $event, array $payment = []): bool
     {
         if (!$booking || empty($booking['guest_email'])) return false;
+
         $name = htmlspecialchars((string) ($booking['guest_name'] ?? 'Guest'), ENT_QUOTES, 'UTF-8');
         $reference = htmlspecialchars((string) ($booking['booking_reference'] ?? ''), ENT_QUOTES, 'UTF-8');
         $room = htmlspecialchars((string) (($booking['room_type'] ?? 'Room') . ' · ' . ($booking['room_number'] ?? '')), ENT_QUOTES, 'UTF-8');
         $checkIn = htmlspecialchars((string) ($booking['check_in'] ?? ''), ENT_QUOTES, 'UTF-8');
         $checkOut = htmlspecialchars((string) ($booking['check_out'] ?? ''), ENT_QUOTES, 'UTF-8');
         $amount = htmlspecialchars((string) ($booking['total_price'] ?? '0.00'), ENT_QUOTES, 'UTF-8');
+
         $subjects = [
             'receipt' => 'Demo payment receipt · ' . $reference,
             'confirmed' => 'Your Grand Palais booking is confirmed · ' . $reference,
@@ -380,60 +382,53 @@ class Bookings extends Base_api
             'extension' => 'Your requested extension was approved because the room is available. The additional nights have been added to your reservation.',
             'checkout_reminder' => 'This is a friendly reminder that your scheduled check-out date is today. Please contact reception if you need assistance or would like to request an extension.',
         ];
-        $extra = in_array($event, ['receipt', 'extension'], true)
-            ? '<p><strong>Demo transaction:</strong> ' . htmlspecialchars((string) ($payment['transaction_ref'] ?? ''), ENT_QUOTES, 'UTF-8') . '</p><p style="color:#9a3412"><strong>TEST ONLY:</strong> No real money was collected.</p>'
-            : '';
+
+        $extra = '';
+        if (in_array($event, ['receipt', 'extension'], true)) {
+            $transaction = htmlspecialchars((string) ($payment['transaction_ref'] ?? ''), ENT_QUOTES, 'UTF-8');
+            $paidAmount = htmlspecialchars((string) ($payment['amount'] ?? ''), ENT_QUOTES, 'UTF-8');
+            $extra = '<p><strong>Demo transaction:</strong> ' . $transaction . '</p>'
+                . '<p><strong>Amount recorded:</strong> $' . $paidAmount . '</p>'
+                . '<p style="color:#9a3412"><strong>TEST ONLY:</strong> No real money was collected.</p>';
+        }
+
         $html = '<div style="font-family:Arial,sans-serif;color:#172033;max-width:600px;margin:auto;padding:28px">'
             . '<h2>' . ($headings[$event] ?? 'Grand Palais booking update') . '</h2>'
             . '<p>Hello ' . $name . ',</p><p>' . ($messages[$event] ?? '') . '</p>'
             . '<hr><p><strong>Booking reference:</strong> ' . $reference . '</p>'
-            . '<p><strong>Room:</strong> ' . $room . '</p><p><strong>Check-in:</strong> ' . $checkIn . '</p>'
-            . '<p><strong>Check-out:</strong> ' . $checkOut . '</p><p><strong>Total:</strong> 
-    {
-        $errors = [];
-
-        if (empty($data['room_id'])) {
-            $errors['room_id'] = 'Room ID is required';
-        }
-
-        if (empty($data['check_in'])) {
-            $errors['check_in'] = 'Check-in date is required';
-        } elseif (strtotime($data['check_in']) < strtotime('today')) {
-            $errors['check_in'] = 'Check-in date cannot be in the past';
-        }
-
-        if (empty($data['check_out'])) {
-            $errors['check_out'] = 'Check-out date is required';
-        }
-
-        if (!empty($data['check_in']) && !empty($data['check_out'])) {
-            if (strtotime($data['check_in']) >= strtotime($data['check_out'])) {
-                $errors['check_out'] = 'Check-out must be after check-in';
-            }
-        }
-
-        if (isset($data['guests']) && $data['guests'] < 1) {
-            $errors['guests'] = 'At least one guest is required';
-        }
-
-        return $errors;
-    }
-}
- . $amount . '</p>'
+            . '<p><strong>Room:</strong> ' . $room . '</p>'
+            . '<p><strong>Check-in:</strong> ' . $checkIn . '</p>'
+            . '<p><strong>Check-out:</strong> ' . $checkOut . '</p>'
+            . '<p><strong>Booking total:</strong> $' . $amount . '</p>'
             . $extra . '<p>Grand Palais Hotel</p></div>';
-        return $this->_send_resend_email((string) $booking['guest_email'], $subjects[$event] ?? 'Grand Palais booking update', $html);
+
+        return $this->_send_resend_email(
+            (string) $booking['guest_email'],
+            $subjects[$event] ?? 'Grand Palais booking update',
+            $html
+        );
     }
 
     private function _notify_admin_new_booking(?array $booking): void
     {
         if (!$booking) return;
-        $setting = $this->db->select('setting_value')->where('setting_key', 'admin_email_notifications')->get('site_settings')->row_array();
+
+        $setting = $this->db->select('setting_value')
+            ->where('setting_key', 'admin_email_notifications')
+            ->get('site_settings')->row_array();
         if ($setting && strtolower(trim((string) $setting['setting_value'])) !== 'true') return;
 
-        $recipientSetting = $this->db->select('setting_value')->where('setting_key', 'admin_notification_email')->get('site_settings')->row_array();
+        $recipientSetting = $this->db->select('setting_value')
+            ->where('setting_key', 'admin_notification_email')
+            ->get('site_settings')->row_array();
         $recipient = trim((string) ($recipientSetting['setting_value'] ?? ''));
+
         if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
-            $admin = $this->db->select('email')->where('role', 'admin')->where('status', 'active')->order_by('id', 'ASC')->get('users')->row_array();
+            $admin = $this->db->select('email')
+                ->where('role', 'admin')
+                ->where('status', 'active')
+                ->order_by('id', 'ASC')
+                ->get('users')->row_array();
             $recipient = (string) ($admin['email'] ?? '');
         }
         if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) return;
@@ -441,130 +436,51 @@ class Bookings extends Base_api
         $ref = htmlspecialchars((string) ($booking['booking_reference'] ?? ''), ENT_QUOTES, 'UTF-8');
         $guest = htmlspecialchars((string) ($booking['guest_name'] ?? 'Guest'), ENT_QUOTES, 'UTF-8');
         $room = htmlspecialchars((string) ($booking['room_type'] ?? 'Room'), ENT_QUOTES, 'UTF-8');
+        $amount = htmlspecialchars((string) ($booking['total_price'] ?? '0.00'), ENT_QUOTES, 'UTF-8');
         $html = '<div style="font-family:Arial,sans-serif;color:#172033"><h2>New booking received</h2>'
             . '<p>A guest has submitted a reservation and completed the demo payment.</p>'
-            . '<p><strong>Reference:</strong> ' . $ref . '</p><p><strong>Guest:</strong> ' . $guest . '</p>'
-            . '<p><strong>Room:</strong> ' . $room . '</p><p><strong>Amount:</strong> 
-    {
-        $errors = [];
+            . '<p><strong>Reference:</strong> ' . $ref . '</p>'
+            . '<p><strong>Guest:</strong> ' . $guest . '</p>'
+            . '<p><strong>Room:</strong> ' . $room . '</p>'
+            . '<p><strong>Amount:</strong> $' . $amount . '</p></div>';
 
-        if (empty($data['room_id'])) {
-            $errors['room_id'] = 'Room ID is required';
-        }
-
-        if (empty($data['check_in'])) {
-            $errors['check_in'] = 'Check-in date is required';
-        } elseif (strtotime($data['check_in']) < strtotime('today')) {
-            $errors['check_in'] = 'Check-in date cannot be in the past';
-        }
-
-        if (empty($data['check_out'])) {
-            $errors['check_out'] = 'Check-out date is required';
-        }
-
-        if (!empty($data['check_in']) && !empty($data['check_out'])) {
-            if (strtotime($data['check_in']) >= strtotime($data['check_out'])) {
-                $errors['check_out'] = 'Check-out must be after check-in';
-            }
-        }
-
-        if (isset($data['guests']) && $data['guests'] < 1) {
-            $errors['guests'] = 'At least one guest is required';
-        }
-
-        return $errors;
-    }
-}
- . htmlspecialchars((string) $booking['total_price'], ENT_QUOTES, 'UTF-8') . '</p></div>';
         $this->_send_resend_email($recipient, 'New booking awaiting approval · ' . $ref, $html);
     }
 
     private function _notify_admin_extension(?array $booking, string $previousCheckout): void
     {
         if (!$booking) return;
-        $setting = $this->db->select('setting_value')->where('setting_key', 'admin_email_notifications')->get('site_settings')->row_array();
+
+        $setting = $this->db->select('setting_value')
+            ->where('setting_key', 'admin_email_notifications')
+            ->get('site_settings')->row_array();
         if ($setting && strtolower(trim((string) $setting['setting_value'])) !== 'true') return;
-        $recipientSetting = $this->db->select('setting_value')->where('setting_key', 'admin_notification_email')->get('site_settings')->row_array();
+
+        $recipientSetting = $this->db->select('setting_value')
+            ->where('setting_key', 'admin_notification_email')
+            ->get('site_settings')->row_array();
         $recipient = trim((string) ($recipientSetting['setting_value'] ?? ''));
+
         if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
-            $admin = $this->db->select('email')->where('role', 'admin')->where('status', 'active')->order_by('id', 'ASC')->get('users')->row_array();
+            $admin = $this->db->select('email')
+                ->where('role', 'admin')
+                ->where('status', 'active')
+                ->order_by('id', 'ASC')
+                ->get('users')->row_array();
             $recipient = (string) ($admin['email'] ?? '');
         }
         if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) return;
-        $ref = htmlspecialchars((string) $booking['booking_reference'], ENT_QUOTES, 'UTF-8');
+
+        $ref = htmlspecialchars((string) ($booking['booking_reference'] ?? ''), ENT_QUOTES, 'UTF-8');
+        $oldDate = htmlspecialchars($previousCheckout, ENT_QUOTES, 'UTF-8');
+        $newDate = htmlspecialchars((string) ($booking['check_out'] ?? ''), ENT_QUOTES, 'UTF-8');
+        $amount = htmlspecialchars((string) ($booking['total_price'] ?? '0.00'), ENT_QUOTES, 'UTF-8');
         $html = '<div style="font-family:Arial,sans-serif;color:#172033"><h2>Guest stay extension</h2>'
             . '<p>Booking ' . $ref . ' was extended by the guest.</p>'
-            . '<p>Previous check-out: ' . htmlspecialchars($previousCheckout, ENT_QUOTES, 'UTF-8') . '</p>'
-            . '<p>New check-out: ' . htmlspecialchars((string) $booking['check_out'], ENT_QUOTES, 'UTF-8') . '</p>'
-            . '<p>Updated total: 
-    {
-        $apiKey = getenv('RESEND_API_KEY') ?: '';
-        if ($apiKey === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
-            log_message('warning', 'Grand Palais email skipped: RESEND_API_KEY or recipient is missing.');
-            return false;
-        }
-        $payload = [
-            'from' => getenv('RESEND_FROM_EMAIL') ?: 'Grand Palais <noreply@elvlab.info>',
-            'to' => [$to],
-            'subject' => $subject,
-            'html' => $html,
-            'reply_to' => getenv('RESEND_REPLY_TO') ?: 'admin@elvlab.info',
-        ];
-        $context = stream_context_create(['http' => [
-            'method' => 'POST',
-            'header' => "Authorization: Bearer " . $apiKey . "\r\nContent-Type: application/json\r\n",
-            'content' => json_encode($payload),
-            'timeout' => 12,
-            'ignore_errors' => true,
-        ]]);
-        $response = @file_get_contents('https://api.resend.com/emails', false, $context);
-        if ($response === false) {
-            log_message('error', 'Grand Palais email delivery request failed.');
-            return false;
-        }
-        $status = 0;
-        foreach (($http_response_header ?? []) as $header) {
-            if (preg_match('/^HTTP\/\S+\s+(\d+)/', $header, $match)) $status = (int) $match[1];
-        }
-        if ($status < 200 || $status >= 300) {
-            log_message('error', 'Grand Palais email provider returned HTTP ' . $status . '.');
-            return false;
-        }
-        return true;
-    }
+            . '<p>Previous check-out: ' . $oldDate . '</p>'
+            . '<p>New check-out: ' . $newDate . '</p>'
+            . '<p>Updated total: $' . $amount . '</p></div>';
 
-    private function _validate_create(array $data): array
-    {
-        $errors = [];
-
-        if (empty($data['room_id'])) {
-            $errors['room_id'] = 'Room ID is required';
-        }
-
-        if (empty($data['check_in'])) {
-            $errors['check_in'] = 'Check-in date is required';
-        } elseif (strtotime($data['check_in']) < strtotime('today')) {
-            $errors['check_in'] = 'Check-in date cannot be in the past';
-        }
-
-        if (empty($data['check_out'])) {
-            $errors['check_out'] = 'Check-out date is required';
-        }
-
-        if (!empty($data['check_in']) && !empty($data['check_out'])) {
-            if (strtotime($data['check_in']) >= strtotime($data['check_out'])) {
-                $errors['check_out'] = 'Check-out must be after check-in';
-            }
-        }
-
-        if (isset($data['guests']) && $data['guests'] < 1) {
-            $errors['guests'] = 'At least one guest is required';
-        }
-
-        return $errors;
-    }
-}
- . htmlspecialchars((string) $booking['total_price'], ENT_QUOTES, 'UTF-8') . '</p></div>';
         $this->_send_resend_email($recipient, 'Guest extended their stay · ' . $ref, $html);
     }
 
@@ -575,6 +491,7 @@ class Bookings extends Base_api
             log_message('warning', 'Grand Palais email skipped: RESEND_API_KEY or recipient is missing.');
             return false;
         }
+
         $payload = [
             'from' => getenv('RESEND_FROM_EMAIL') ?: 'Grand Palais <noreply@elvlab.info>',
             'to' => [$to],
@@ -589,11 +506,13 @@ class Bookings extends Base_api
             'timeout' => 12,
             'ignore_errors' => true,
         ]]);
+
         $response = @file_get_contents('https://api.resend.com/emails', false, $context);
         if ($response === false) {
             log_message('error', 'Grand Palais email delivery request failed.');
             return false;
         }
+
         $status = 0;
         foreach (($http_response_header ?? []) as $header) {
             if (preg_match('/^HTTP\/\S+\s+(\d+)/', $header, $match)) $status = (int) $match[1];
@@ -609,27 +528,29 @@ class Bookings extends Base_api
     {
         $errors = [];
 
-        if (empty($data['room_id'])) {
+        if (empty($data['room_id']) || !is_numeric($data['room_id']) || (int) $data['room_id'] < 1) {
             $errors['room_id'] = 'Room ID is required';
         }
 
         if (empty($data['check_in'])) {
             $errors['check_in'] = 'Check-in date is required';
+        } elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $data['check_in']) || strtotime($data['check_in']) === false) {
+            $errors['check_in'] = 'Enter a valid check-in date';
         } elseif (strtotime($data['check_in']) < strtotime('today')) {
             $errors['check_in'] = 'Check-in date cannot be in the past';
         }
 
         if (empty($data['check_out'])) {
             $errors['check_out'] = 'Check-out date is required';
+        } elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $data['check_out']) || strtotime($data['check_out']) === false) {
+            $errors['check_out'] = 'Enter a valid check-out date';
         }
 
-        if (!empty($data['check_in']) && !empty($data['check_out'])) {
-            if (strtotime($data['check_in']) >= strtotime($data['check_out'])) {
-                $errors['check_out'] = 'Check-out must be after check-in';
-            }
+        if (!empty($data['check_in']) && !empty($data['check_out']) && strtotime($data['check_in']) >= strtotime($data['check_out'])) {
+            $errors['check_out'] = 'Check-out must be after check-in';
         }
 
-        if (isset($data['guests']) && $data['guests'] < 1) {
+        if (isset($data['guests']) && (!is_numeric($data['guests']) || (int) $data['guests'] < 1)) {
             $errors['guests'] = 'At least one guest is required';
         }
 
