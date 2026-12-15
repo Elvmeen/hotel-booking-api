@@ -59,6 +59,9 @@ export default function Admin() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [userSearch, setUserSearch] = useState("");
+  const [inventoryCheckIn, setInventoryCheckIn] = useState("");
+  const [inventoryCheckOut, setInventoryCheckOut] = useState("");
   const [activeTab, setActiveTab] = useState("bookings");
   const [roomEditorOpen, setRoomEditorOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
@@ -72,9 +75,16 @@ export default function Admin() {
   const bookingsQuery = useQuery({ queryKey: ["admin-bookings"], queryFn: api.getMyBookings, enabled: isAuthenticated });
   const roomsQuery = useQuery({ queryKey: ["admin-rooms"], queryFn: () => api.getRooms({ per_page: "100" }), enabled: isAuthenticated });
   const settingsQuery = useQuery({ queryKey: ["site-settings"], queryFn: api.getSiteSettings, enabled: isAuthenticated });
+  const usersQuery = useQuery({ queryKey: ["admin-users"], queryFn: () => api.getUsers({ per_page: "100" }), enabled: isAuthenticated });
+  const availabilityQuery = useQuery({ queryKey: ["admin-room-availability", inventoryCheckIn, inventoryCheckOut], queryFn: () => api.getAvailableRooms(inventoryCheckIn, inventoryCheckOut), enabled: isAuthenticated && Boolean(inventoryCheckIn && inventoryCheckOut && inventoryCheckOut > inventoryCheckIn) });
 
   const bookings = bookingsQuery.data || [];
   const rooms = roomsQuery.data || [];
+  const users = usersQuery.data || [];
+  const availableForDates = availabilityQuery.data || [];
+  const filteredUsers = users.filter(u => !userSearch || [u.name, u.email, u.phone].some(v => String(v || "").toLowerCase().includes(userSearch.toLowerCase())));
+  const inventoryByType = rooms.reduce((acc: Record<string, { total: number; available: number; booked: number; unavailable: number }>, room) => { const key = room.type || "Uncategorised"; if (!acc[key]) acc[key] = { total: 0, available: 0, booked: 0, unavailable: 0 }; acc[key].total += 1; return acc; }, {});
+  if (inventoryCheckIn && inventoryCheckOut && inventoryCheckOut > inventoryCheckIn && !availabilityQuery.isError) { const availableIds = new Set(availableForDates.map(room => String(room.id))); rooms.forEach(room => { const stats = inventoryByType[room.type || "Uncategorised"]; if (availableIds.has(String(room.id))) stats.available += 1; else if (["maintenance", "inactive", "occupied"].includes(String(room.status).toLowerCase())) stats.unavailable += 1; }); Object.values(inventoryByType).forEach(stats => { stats.booked = Math.max(0, stats.total - stats.available - stats.unavailable); }); }
   const heroCurrent = settingsQuery.data?.home_hero_image || DEFAULT_HERO;
   const totalRevenue = bookings.filter(b => b.status !== "cancelled").reduce((sum, b) => sum + Number(b.total_price || 0), 0);
   const pendingCount = bookings.filter(b => b.status === "pending").length;
@@ -84,6 +94,8 @@ export default function Admin() {
     const matchesText = !q || [b.booking_reference, b.guest_name, b.guest_email, b.room_number].some(v => String(v || "").toLowerCase().includes(q));
     return matchesText && (statusFilter === "all" || b.status === statusFilter);
   }), [bookings, search, statusFilter]);
+
+  const userMutation = useMutation({ mutationFn: ({ id, patch }: { id: number; patch: { role?: string; status?: string } }) => api.updateUser(id, patch), onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["admin-users"] }); toast({ title: "User account updated" }); }, onError: (error: any) => toast({ variant: "destructive", title: "Could not update user", description: error.message }) });
 
   const bookingMutation = useMutation({
     mutationFn: ({ id, status }: { id: number; status: Booking["status"] }) => api.updateBooking(id, { status }),
@@ -192,6 +204,7 @@ export default function Admin() {
         <TabsList className="h-auto flex flex-wrap justify-start gap-1 bg-white border border-border/70 p-1.5 rounded-xl shadow-sm">
           <TabsTrigger value="bookings" className="rounded-lg px-4 py-2.5"><CalendarRange className="h-4 w-4 mr-2" /> Reservations {pendingCount > 0 && <span className="ml-2 rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px]">{pendingCount}</span>}</TabsTrigger>
           <TabsTrigger value="rooms" className="rounded-lg px-4 py-2.5"><BedDouble className="h-4 w-4 mr-2" /> Rooms</TabsTrigger>
+          <TabsTrigger value="users" className="rounded-lg px-4 py-2.5"><Users className="h-4 w-4 mr-2" /> Users</TabsTrigger>
           <TabsTrigger value="media" className="rounded-lg px-4 py-2.5"><Camera className="h-4 w-4 mr-2" /> Website images</TabsTrigger>
         </TabsList>
 
@@ -206,7 +219,8 @@ export default function Admin() {
         </TabsContent>
 
         <TabsContent value="rooms" className="mt-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4"><div><h2 className="font-serif text-xl font-bold text-primary">Room inventory</h2><p className="text-sm text-muted-foreground">Manage room details, availability and photographs.</p></div><Button onClick={openNewRoom}><Plus className="h-4 w-4 mr-2" /> Add room</Button></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4"><div><h2 className="font-serif text-xl font-bold text-primary">Room inventory</h2><p className="text-sm text-muted-foreground">Each room number represents one physical room. Add several rooms under the same category.</p></div><Button onClick={openNewRoom}><Plus className="h-4 w-4 mr-2" /> Add room</Button></div>
+          <Card className="mb-5 border-border/60 shadow-sm"><CardHeader className="pb-3"><CardTitle className="font-serif text-lg text-primary">Availability search</CardTitle><p className="text-sm text-muted-foreground">Choose dates to see available, booked, and out-of-service rooms by category.</p></CardHeader><CardContent className="space-y-4"><div className="flex flex-wrap items-end gap-3"><label className="text-sm font-medium space-y-1">Check-in<Input type="date" value={inventoryCheckIn} onChange={e=>setInventoryCheckIn(e.target.value)} /></label><label className="text-sm font-medium space-y-1">Check-out<Input type="date" min={inventoryCheckIn || undefined} value={inventoryCheckOut} onChange={e=>setInventoryCheckOut(e.target.value)} /></label><Button variant="outline" onClick={()=>{setInventoryCheckIn("");setInventoryCheckOut("");}} disabled={!inventoryCheckIn && !inventoryCheckOut}>Clear dates</Button></div>{!inventoryCheckIn || !inventoryCheckOut ? <p className="text-sm text-muted-foreground">Select both dates to calculate availability.</p> : inventoryCheckOut <= inventoryCheckIn ? <p className="text-sm text-destructive">Check-out must be after check-in.</p> : availabilityQuery.isLoading ? <p className="text-sm text-muted-foreground">Checking room availability…</p> : availabilityQuery.isError ? <p className="text-sm text-destructive">Availability could not be loaded. Refresh and try again.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-sm"><thead><tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground"><th className="py-3 pr-4">Room category</th><th className="py-3 px-3">Total units</th><th className="py-3 px-3">Available</th><th className="py-3 px-3">Booked</th><th className="py-3 px-3">Out of service</th></tr></thead><tbody className="divide-y">{Object.entries(inventoryByType).map(([type,stats])=><tr key={type}><td className="py-3 pr-4 font-semibold">{type}</td><td className="py-3 px-3">{stats.total}</td><td className="py-3 px-3 font-semibold text-emerald-700">{stats.available}</td><td className="py-3 px-3">{stats.booked}</td><td className="py-3 px-3">{stats.unavailable}</td></tr>)}</tbody></table></div>}</CardContent></Card>
           {roomsQuery.isLoading ? <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">{Array(6).fill(0).map((_,i)=><Skeleton key={i} className="h-72 rounded-xl" />)}</div> :
             <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">{rooms.map(room=><Card key={room.id} className="overflow-hidden border-border/60 shadow-sm group">
               <div className="h-48 relative bg-muted"><img src={getRoomImage(room)} alt={room.type} className="h-full w-full object-cover" onError={e=>{e.currentTarget.src=DEFAULT_HERO;}} />
@@ -216,7 +230,9 @@ export default function Admin() {
             </Card>)}</div>}
         </TabsContent>
 
-        <TabsContent value="media" className="mt-5">
+<TabsContent value="users" className="mt-5"><Card className="border-border/60 shadow-sm"><CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><div><CardTitle className="font-serif text-xl text-primary">Users and accounts</CardTitle><p className="text-sm text-muted-foreground mt-1">Review registered guests and administrator accounts.</p></div><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input value={userSearch} onChange={e=>setUserSearch(e.target.value)} placeholder="Search name, email or phone" className="pl-9 w-64 max-w-full" /></div></div></CardHeader><CardContent className="p-0">{usersQuery.isLoading ? <div className="p-6"><Skeleton className="h-48 w-full" /></div> : usersQuery.isError ? <div className="p-8 text-center text-sm text-destructive">Could not load users. Refresh and try again.</div> : filteredUsers.length === 0 ? <div className="p-10 text-center text-sm text-muted-foreground">No matching accounts found.</div> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-sm"><thead className="bg-muted/40 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>{["Name","Email","Phone","Role","Account status","Joined","Actions"].map(h=><th key={h} className="px-4 py-3 text-left font-semibold">{h}</th>)}</tr></thead><tbody className="divide-y divide-border/50">{filteredUsers.map(u=><tr key={u.id} className="hover:bg-muted/20"><td className="px-4 py-3 font-medium">{u.name}</td><td className="px-4 py-3">{u.email}</td><td className="px-4 py-3 text-muted-foreground">{u.phone || "—"}</td><td className="px-4 py-3 capitalize">{u.role}</td><td className="px-4 py-3">{u.status || "active"}</td><td className="px-4 py-3 text-xs text-muted-foreground">{u.created_at ? format(new Date(u.created_at), "MMM d, yyyy") : "—"}</td><td className="px-4 py-3"><div className="flex gap-2"><Select value={u.role} onValueChange={value=>userMutation.mutate({id:u.id,patch:{role:value}})}><SelectTrigger className="h-8 w-28 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="customer">Customer</SelectItem><SelectItem value="admin">Administrator</SelectItem></SelectContent></Select><Select value={u.status || "active"} onValueChange={value=>userMutation.mutate({id:u.id,patch:{status:value}})}><SelectTrigger className="h-8 w-28 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="suspended">Suspended</SelectItem></SelectContent></Select></div></td></tr>)}</tbody></table></div>}</CardContent></Card><p className="mt-3 text-xs text-muted-foreground">Adding administrators with individual permissions requires server-side permission enforcement. That control will be added with the permission system, rather than exposing an insecure role switch.</p></TabsContent>
+
+                <TabsContent value="media" className="mt-5">
           <div className="grid lg:grid-cols-[1.25fr_.75fr] gap-5">
             <Card className="overflow-hidden border-border/60 shadow-sm"><div className="relative h-64 md:h-80 bg-muted"><img src={heroCurrent} alt="Current homepage hotel exterior" className="h-full w-full object-cover" onError={e=>{e.currentTarget.src=DEFAULT_HERO;}} /><div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 to-transparent" /><div className="absolute bottom-5 left-5 text-white"><p className="text-[10px] uppercase tracking-[.22em] text-white/70">Homepage hero</p><h3 className="font-serif text-2xl font-bold">Grand Palais exterior</h3></div></div>
               <CardContent className="p-5 space-y-4"><div><h3 className="font-serif text-lg font-bold text-primary">Change homepage photograph</h3><p className="text-sm text-muted-foreground mt-1">Use a wide, high-resolution hotel exterior image. JPG, PNG or WebP, up to 8 MB.</p></div>
