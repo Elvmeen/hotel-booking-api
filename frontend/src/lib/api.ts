@@ -127,6 +127,22 @@ export const api = {
     if (!res.ok) throw new Error(json.message || 'Login failed');
     return json.data;
   },
+  requestAdminPasswordReset: async (email: string): Promise<string> => {
+    const res = await fetch(`${API_BASE_URL}/api/auth/admin-forgot-password`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.message || 'Unable to request an administrator password reset.');
+    return json.message || 'If an administrator account uses that email, a reset link will be sent shortly.';
+  },
+  resetAdminPassword: async (token: string, password: string): Promise<string> => {
+    const res = await fetch(`${API_BASE_URL}/api/auth/admin-reset-password`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, password }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.message || 'This administrator reset link is invalid or has expired.');
+    return json.message || 'Administrator password updated.';
+  },
   requestPasswordReset: async (email: string): Promise<string> => {
     const res = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }),
