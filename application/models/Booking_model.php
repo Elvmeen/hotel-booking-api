@@ -68,7 +68,7 @@ class Booking_model extends CI_Model
     public function is_room_available(int $room_id, string $check_in, string $check_out, int $exclude_id = 0): bool
     {
         $this->db->where('room_id', $room_id);
-        $this->db->where_in('status', ['confirmed', 'pending']);
+        $this->db->where_in('status', ['confirmed', 'pending', 'checked_in']);
         $this->db->where('check_in <',  $check_out);
         $this->db->where('check_out >', $check_in);
         if ($exclude_id) {
