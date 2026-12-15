@@ -75,8 +75,6 @@ $route['room/(:num)']        = 'frontend/room/$1';
 $route['login']              = 'frontend/login';
 $route['register']           = 'frontend/register';
 $route['dashboard']          = 'frontend/dashboard';
-$route['contact']             = 'frontend/contact';
-$route['profile']             = 'frontend/profile';
 
 /* -------------------------------------------------------
  | Admin Dashboard (Web Interface)
