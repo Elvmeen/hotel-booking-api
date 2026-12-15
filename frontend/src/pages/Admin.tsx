@@ -292,7 +292,7 @@ export default function Admin() {
           {canViewBookings && <TabsTrigger value="bookings" className="rounded-lg px-4 py-2.5"><CalendarRange className="h-4 w-4 mr-2" /> Reservations {pendingCount > 0 && <span className="ml-2 rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px]">{pendingCount}</span>}</TabsTrigger>}
           {canManageRooms && <TabsTrigger value="rooms" className="rounded-lg px-4 py-2.5"><BedDouble className="h-4 w-4 mr-2" /> Rooms</TabsTrigger>}
           {canViewUsers && <TabsTrigger value="users" className="rounded-lg px-4 py-2.5"><Users className="h-4 w-4 mr-2" /> Users</TabsTrigger>}
-          {canManageSite && <TabsTrigger value="media" className="rounded-lg px-4 py-2.5"><Camera className="h-4 w-4 mr-2" /> Website images</TabsTrigger>}
+          {canManageSite && <TabsTrigger value="media" className="rounded-lg px-4 py-2.5"><Camera className="h-4 w-4 mr-2" /> Website & alerts</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="bookings" className="mt-5">
@@ -324,7 +324,7 @@ export default function Admin() {
                 <TabsContent value="media" className="mt-5">
           <div className="grid lg:grid-cols-[1.25fr_.75fr] gap-5">
             <Card className="overflow-hidden border-border/60 shadow-sm"><div className="relative h-64 md:h-80 bg-muted"><img src={heroCurrent} alt="Current homepage hotel exterior" className="h-full w-full object-cover" onError={e=>{e.currentTarget.src=DEFAULT_HERO;}} /><div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 to-transparent" /><div className="absolute bottom-5 left-5 text-white"><p className="text-[10px] uppercase tracking-[.22em] text-white/70">Homepage hero</p><h3 className="font-serif text-2xl font-bold">Grand Palais exterior</h3></div></div>
-              <CardContent className="p-5 space-y-4"><div><h3 className="font-serif text-lg font-bold text-primary">Change homepage photograph</h3><p className="text-sm text-muted-foreground mt-1">Use a wide, high-resolution hotel exterior image. JPG, PNG or WebP, up to 8 MB.</p></div>
+              <CardContent className="p-5 space-y-4"><div><h3 className="font-serif text-lg font-bold text-primary">Manage homepage gallery</h3><p className="text-sm text-muted-foreground mt-1">Upload one to five wide hotel photographs. They rotate automatically on the homepage. JPG, PNG or WebP, up to 8 MB each.</p></div>
                 <Input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>setHeroImages(Array.from(e.target.files || []).slice(0, 5))} />
                 {heroImages.length > 0 && <p className="text-xs text-muted-foreground">{heroImages.length} selected: {heroImages.map(file => file.name).join(", ")}</p>}
                 <div className="flex gap-2 overflow-x-auto">{heroGallery.slice(0, 5).map((url: string, index: number) => <img key={url} src={url} alt={"Homepage gallery image " + (index + 1)} className="h-16 w-24 rounded-md object-cover shrink-0" />)}</div>
