@@ -35,11 +35,11 @@ export default function Login({ adminMode = false }: { adminMode?: boolean }) {
   const onSubmit = async (data: LoginForm) => {
     setIsLoading(true);
     try {
-      const result = await api.login(data.email, data.password);
+      const result = await api.login(data.email, data.password, adminMode ? 'admin' : 'customer');
       if (adminMode && result.user.role !== "admin") throw new Error("This sign-in page is for hotel administrators only.");
       login(result.token, result.user);
       toast({ title: "Welcome back!", description: `Good to see you, ${result.user.name}.` });
-      setLocation(adminMode ? "/admin" : (result.user.role === "admin" ? "/admin" : "/dashboard"));
+      setLocation(adminMode ? "/admin" : "/dashboard");
     } catch (err: any) {
       toast({
         variant: "destructive",
