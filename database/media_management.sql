@@ -13,7 +13,7 @@ on conflict (id) do update set public = true, file_size_limit = 8388608,
   allowed_mime_types = array['image/jpeg','image/png','image/webp'];
 
 insert into public.site_settings (setting_key, setting_value)
-values ('home_hero_image', 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1920&q=85')
+values ('home_hero_image', 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1920&q=80')
 on conflict (setting_key) do nothing;
 
 -- Replace the seeded legacy filename references with complete, publicly fetchable image URLs.
