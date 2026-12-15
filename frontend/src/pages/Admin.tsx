@@ -7,7 +7,7 @@ import {
   BedDouble, CalendarRange, DollarSign, Search, LogOut, Home, ImagePlus,
   Upload, Pencil, Plus, ExternalLink, ShieldCheck, RefreshCw, Users, Camera, Hotel, ChevronDown, Minus
 } from "lucide-react";
-import { api, Booking, Room, getRoomImage, getRoomImages } from "@/lib/api";
+import { api, Booking, Room, getRoomImage, getRoomImages, CURRENCY_OPTIONS } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -85,6 +85,9 @@ export default function Admin() {
   const [heroImages, setHeroImages] = useState<File[]>([]);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [notificationEmail, setNotificationEmail] = useState("");
+  const [baseCurrency, setBaseCurrency] = useState("NGN");
+  const [enabledCurrencies, setEnabledCurrencies] = useState<string[]>(["NGN", "USD", "GBP", "EUR"]);
+  const [customCurrencyRates, setCustomCurrencyRates] = useState<Record<string, string>>({});
   const [savingHero, setSavingHero] = useState(false);
   const [bookingStatusOpen, setBookingStatusOpen] = useState(false);
   const [revenueOverviewOpen, setRevenueOverviewOpen] = useState(false);
@@ -94,6 +97,7 @@ export default function Admin() {
   const bookingsQuery = useQuery({ queryKey: ["admin-bookings"], queryFn: api.getMyBookings, enabled: isAuthenticated });
   const roomsQuery = useQuery({ queryKey: ["admin-rooms"], queryFn: () => api.getRooms({ per_page: "100" }), enabled: isAuthenticated });
   const settingsQuery = useQuery({ queryKey: ["admin-site-settings"], queryFn: api.getAdminSiteSettings, enabled: isAuthenticated });
+  const currencyQuery = useQuery({ queryKey: ["currency-settings"], queryFn: api.getCurrencySettings, enabled: isAuthenticated });
   const usersQuery = useQuery({ queryKey: ["admin-users"], queryFn: () => api.getUsers(), enabled: isAuthenticated });
   const availabilityQuery = useQuery({ queryKey: ["admin-room-availability", inventoryCheckIn, inventoryCheckOut], queryFn: () => api.getAvailableRooms(inventoryCheckIn, inventoryCheckOut), enabled: isAuthenticated && Boolean(inventoryCheckIn && inventoryCheckOut && inventoryCheckOut > inventoryCheckIn) ,
     refetchInterval: 30000
@@ -112,7 +116,7 @@ export default function Admin() {
   const canManageRooms = Boolean(currentAdminPermissions.full_access || currentAdminPermissions["rooms.manage"]);
   const canViewUsers = Boolean(currentAdminPermissions.full_access || currentAdminPermissions["users.view"] || currentAdminPermissions["users.manage"]);
   const canManageSite = Boolean(currentAdminPermissions.full_access || currentAdminPermissions["site.manage"]);
-  const availableTabs = [canViewBookings && "bookings", canManageRooms && "rooms", canViewUsers && "users", canManageSite && "media"].filter(Boolean);
+  const availableTabs = [canViewBookings && "bookings", canManageRooms && "rooms", canViewUsers && "users", canManageSite && "media", canManageSite && "currency"].filter(Boolean);
   useEffect(() => { if (!availableTabs.includes(activeTab)) setActiveTab(availableTabs[0] || ""); }, [activeTab, availableTabs.join("|")]);
   const availableForDates = availabilityQuery.data || [];
   const filteredUsers = users.filter(u => !userSearch || [u.name, u.email, u.phone].some(v => String(v || "").toLowerCase().includes(userSearch.toLowerCase())));
@@ -121,6 +125,7 @@ export default function Admin() {
   const heroGallery = (() => { try { const parsed = JSON.parse(settingsQuery.data?.home_hero_images || "[]"); if (Array.isArray(parsed) && parsed.length) return parsed.filter((value: unknown) => typeof value === "string"); } catch { /* Use the legacy single-image setting. */ } return settingsQuery.data?.home_hero_image ? [settingsQuery.data.home_hero_image] : [DEFAULT_HERO]; })();
   const heroCurrent = heroGallery[0] || DEFAULT_HERO;
   useEffect(() => { if (settingsQuery.data) { setNotificationsEnabled(settingsQuery.data.admin_email_notifications !== "false"); setNotificationEmail(settingsQuery.data.admin_notification_email || ""); } }, [settingsQuery.data]);
+  useEffect(() => { if (currencyQuery.data) { setBaseCurrency(currencyQuery.data.base_currency || "NGN"); setEnabledCurrencies(currencyQuery.data.enabled_currencies || [currencyQuery.data.base_currency || "NGN"]); setCustomCurrencyRates(Object.fromEntries(Object.entries(currencyQuery.data.custom_rates || {}).map(([key, value]) => [key, String(value)]))); } }, [currencyQuery.data]);
   const totalRevenue = bookings.filter(b => b.status !== "cancelled").reduce((sum, b) => sum + Number(b.total_price || 0), 0);
   const pendingCount = bookings.filter(b => b.status === "pending").length;
   const availableCount = availabilityQuery.data ? availabilityQuery.data.length : rooms.filter(r => r.status === "available" || r.status === "active").length;
@@ -291,6 +296,21 @@ export default function Admin() {
     } finally { setSavingHero(false); }
   };
 
+  const saveCurrencySettings = async () => {
+    setSavingHero(true);
+    try {
+      const enabled = Array.from(new Set([...enabledCurrencies, baseCurrency]));
+      const customRates = Object.fromEntries(Object.entries(customCurrencyRates).filter(([code, value]) => enabled.includes(code) && code !== baseCurrency && value.trim() !== ""));
+      const result = await api.updateCurrencySettings({ base_currency: baseCurrency, enabled_currencies: enabled, custom_rates: customRates });
+      await queryClient.invalidateQueries({ queryKey: ["currency-settings"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin-rooms"] });
+      await queryClient.invalidateQueries({ queryKey: ["rooms"] });
+      toast({ title: "Currency settings saved", description: result.previous_base_currency !== result.base_currency ? "Room catalogue prices were converted to " + result.base_currency + ". Existing bookings and payments were preserved." : "The display currencies and exchange-rate preferences were updated." });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Currency settings could not be saved", description: error.message });
+    } finally { setSavingHero(false); }
+  };
+
   if (!authLoading && !isAuthenticated) { setLocation("/admin/login"); return null; }
   if (!authLoading && user && (user.role !== "admin" || user.portal === "customer")) return <div className="min-h-[70vh] flex flex-col items-center justify-center text-center px-4">
     <ShieldCheck className="h-14 w-14 text-muted-foreground/30 mb-4" /><h2 className="font-serif text-3xl font-bold text-primary mb-2">Access restricted</h2>
@@ -333,6 +353,7 @@ export default function Admin() {
           {canManageRooms && <TabsTrigger value="rooms" className="rounded-lg px-4 py-2.5"><BedDouble className="h-4 w-4 mr-2" /> Rooms</TabsTrigger>}
           {canViewUsers && <TabsTrigger value="users" className="rounded-lg px-4 py-2.5"><Users className="h-4 w-4 mr-2" /> Users</TabsTrigger>}
           {canManageSite && <TabsTrigger value="media" className="rounded-lg px-4 py-2.5"><Camera className="h-4 w-4 mr-2" /> Website & alerts</TabsTrigger>}
+          {canManageSite && <TabsTrigger value="currency" className="rounded-lg px-4 py-2.5"><DollarSign className="h-4 w-4 mr-2" /> Currency</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="bookings" className="mt-5">
@@ -383,6 +404,38 @@ export default function Admin() {
               <Button onClick={saveNotificationSettings} disabled={savingHero}>Save notification settings</Button>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="currency" className="mt-5">
+          <div className="grid lg:grid-cols-[1.1fr_.9fr] gap-5">
+            <Card className="border-border/60 shadow-sm">
+              <CardHeader><CardTitle className="font-serif text-xl text-primary">Hotel currency</CardTitle><p className="text-sm text-muted-foreground">Set the currency used for room catalogue prices and booking totals. Changing this converts current room prices. Existing bookings and payments stay in their original currency.</p></CardHeader>
+              <CardContent className="space-y-5">
+                <div className="space-y-2"><label className="text-sm font-semibold">Base currency</label>
+                  <select value={baseCurrency} onChange={e=>{setBaseCurrency(e.target.value);setEnabledCurrencies(current=>Array.from(new Set([...current,e.target.value])));}} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                    {CURRENCY_OPTIONS.map(option=><option key={option.code} value={option.code}>{option.label}</option>)}
+                  </select>
+                  <p className="text-xs text-muted-foreground">This is the hotel's pricing and accounting currency. Room category prices are stored in this currency.</p>
+                </div>
+                <div className="space-y-3"><label className="text-sm font-semibold">Currencies customers can select</label>
+                  <div className="grid sm:grid-cols-2 gap-2">{CURRENCY_OPTIONS.map(option=><label key={option.code} className="flex items-center gap-2 rounded-lg border border-border/70 px-3 py-2 text-sm">
+                    <input type="checkbox" checked={enabledCurrencies.includes(option.code)} onChange={e=>setEnabledCurrencies(current=>e.target.checked?Array.from(new Set([...current,option.code])):current.filter(code=>code!==option.code||code===baseCurrency))} className="h-4 w-4 accent-primary" />
+                    <span>{option.label}</span>{option.code===baseCurrency&&<span className="ml-auto text-[10px] text-primary font-semibold">BASE</span>}
+                  </label>)}</div>
+                </div>
+                <Button onClick={saveCurrencySettings} disabled={savingHero || currencyQuery.isLoading}>{savingHero ? "Saving currency settings..." : "Save currency settings"}</Button>
+              </CardContent>
+            </Card>
+            <Card className="border-border/60 shadow-sm">
+              <CardHeader><CardTitle className="font-serif text-xl text-primary">Exchange rates</CardTitle><p className="text-sm text-muted-foreground">Automatic rates refresh from ExchangeRate-API and are cached server-side. A custom rate overrides the automatic rate for that currency.</p></CardHeader>
+              <CardContent className="space-y-4">
+                {enabledCurrencies.filter(code=>code!==baseCurrency).map(code=><div key={code} className="grid grid-cols-[1fr_1.2fr] items-center gap-3"><label className="text-sm font-medium">{baseCurrency} → {code}</label><Input type="number" min="0.00000001" step="any" placeholder={"Automatic: "+(currencyQuery.data?.rates?.[code] ? Number(currencyQuery.data.rates[code]).toLocaleString("en",{maximumFractionDigits:6}) : "rate unavailable")} value={customCurrencyRates[code] || ""} onChange={e=>setCustomCurrencyRates(current=>({...current,[code]:e.target.value}))} /></div>)}
+                {enabledCurrencies.length<=1&&<p className="text-sm text-muted-foreground">Enable at least one additional currency to configure a display rate.</p>}
+                <p className="text-xs text-muted-foreground">Leave a field empty to use the automatic rate. If you change the base currency, manual overrides are reset because they are relative to the previous base.</p>
+                <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground"><p><strong>Rate source:</strong> ExchangeRate-API Open Access</p><p className="mt-1">Last rate refresh: {currencyQuery.data?.rate_updated_at ? new Date(currencyQuery.data.rate_updated_at).toLocaleString() : "Not yet recorded"}</p><p className="mt-1">Rates are indicative display conversions, not payment settlement rates.</p><a className="mt-2 inline-block underline" href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">ExchangeRate-API attribution</a></div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
     </div>
