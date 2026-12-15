@@ -10,7 +10,7 @@ import {
   ChevronLeft, ArrowRight, CheckCircle
 } from "lucide-react";
 
-import { api, Room, getRoomImage, getRoomImages, getRoomAmenities } from "@/lib/api";
+import { api, Room, getRoomImages, getRoomAmenities } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
