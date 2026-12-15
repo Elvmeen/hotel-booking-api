@@ -72,7 +72,7 @@ export interface Booking {
   nights: number;
   guests: number;
   total_price: string;
-  status: 'pending' | 'confirmed' | 'cancelled';
+  status: 'pending' | 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled';
   special_requests: string;
   notes: string | null;
   created_at: string;
@@ -83,6 +83,32 @@ export interface Booking {
   room_type: string;
   price_per_night: string;
 }
+
+const roomImageFallbacks: Record<string, string> = {
+  'standard room': 'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=900&q=80',
+  'deluxe room': 'https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=900&q=80',
+  suite: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=900&q=80',
+  'family room': 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=900&q=80',
+  'executive suite': 'https://images.unsplash.com/photo-1629140727571-9b5c6f6267b4?w=900&q=80',
+};
+
+export const getRoomImage = (room: Pick<Room, 'type' | 'image_url'>): string => {
+  const image = room.image_url?.trim();
+  if (image && (/^https?:\\/\\//i.test(image) || image.startsWith('/'))) return image;
+  return roomImageFallbacks[room.type.trim().toLowerCase()] ||
+    'https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?w=900&q=80';
+};
+
+export const getRoomAmenities = (value?: string | null): string[] => {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.map(item => String(item).trim()).filter(Boolean);
+  } catch {
+    // Older room records may store amenities as comma-separated text.
+  }
+  return value.split(',').map(item => item.trim()).filter(Boolean);
+};
 
 export const api = {
   getRooms: async (params?: Record<string, string>): Promise<Room[]> => {
