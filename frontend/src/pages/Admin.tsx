@@ -21,6 +21,19 @@ const DEFAULT_HERO = "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?
 type RoomDraft = { room_number: string; type: string; floor: string; capacity: string; price_per_night: string; description: string; amenities: string; status: string };
 const emptyDraft: RoomDraft = { room_number: "", type: "Standard Room", floor: "1", capacity: "2", price_per_night: "", description: "", amenities: "WiFi, TV, Air Conditioning", status: "available" };
 
+function getSavedRoomImages(room: Pick<Room, "image_url" | "images">): string[] {
+  const candidates: string[] = [];
+  if (Array.isArray(room.images)) candidates.push(...room.images.map(String));
+  else if (room.images) {
+    try {
+      const parsed = JSON.parse(room.images);
+      if (Array.isArray(parsed)) candidates.push(...parsed.map(String));
+    } catch { /* Ignore malformed legacy gallery data. */ }
+  }
+  if (room.image_url) candidates.unshift(room.image_url);
+  return [...new Set(candidates.map(value => value.trim()).filter(value => /^https:\/\//i.test(value) || value.startsWith("/")))].slice(0, 10);
+}
+
 function StatCard({ icon: Icon, label, value, note }: { icon: ElementType; label: string; value: string | number; note: string }) {
   return <Card className="border-border/60 shadow-sm"><CardContent className="p-5 flex items-center gap-4">
     <div className="h-11 w-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center"><Icon className="h-5 w-5" /></div>
@@ -90,7 +103,7 @@ export default function Admin() {
       else saved = await api.createRoom(payload);
       const galleryChanged = Boolean(editingRoom && (
         replaceRoomGallery ||
-        JSON.stringify(currentRoomImages) !== JSON.stringify(getRoomImages(editingRoom))
+        JSON.stringify(currentRoomImages) !== JSON.stringify(getSavedRoomImages(editingRoom))
       ));
       if (roomImages.length || galleryChanged) {
         const uploaded = [];
@@ -117,7 +130,7 @@ export default function Admin() {
     setEditingRoom(room);
     setDraft({ room_number: room.room_number, type: room.type, floor: String(room.floor), capacity: String(room.capacity),
       price_per_night: String(room.price_per_night), description: room.description || "", amenities: room.amenities || "", status: room.status });
-    setRoomImages([]); setCurrentRoomImages(getRoomImages(room)); setReplaceRoomGallery(false); setRoomEditorOpen(true);
+    setRoomImages([]); setCurrentRoomImages(getSavedRoomImages(room)); setReplaceRoomGallery(false); setRoomEditorOpen(true);
   };
 
   const saveHero = async () => {
@@ -214,7 +227,7 @@ export default function Admin() {
                   <Button type="button" variant="outline" onClick={resetHero} disabled={savingHero || !settingsQuery.data?.home_hero_image}>Remove custom image</Button>
                 </div>
               </CardContent></Card>
-            <Card className="border-border/60 shadow-sm"><CardHeader><CardTitle className="font-serif text-lg text-primary">Image guidelines</CardTitle></CardHeader><CardContent className="space-y-4 text-sm text-muted-foreground"><div className="flex gap-3"><ImagePlus className="h-5 w-5 text-primary shrink-0" /><p>Use a landscape exterior photograph with the entrance clearly visible. The current original hero photo has been restored.</p></div><div className="flex gap-3"><Camera className="h-5 w-5 text-primary shrink-0" /><p>Room photos can be replaced individually from the Rooms tab. The new image is stored in Supabase Storage and its URL is saved with the room record.</p></div><div className="flex gap-3"><ShieldCheck className="h-5 w-5 text-primary shrink-0" /><p>Only an authenticated administrator can upload or change website images.</p></div></CardContent></Card>
+            <Card className="border-border/60 shadow-sm"><CardHeader><CardTitle className="font-serif text-lg text-primary">Image guidelines</CardTitle></CardHeader><CardContent className="space-y-4 text-sm text-muted-foreground"><div className="flex gap-3"><ImagePlus className="h-5 w-5 text-primary shrink-0" /><p>Use a landscape exterior photograph with the entrance clearly visible. If no custom image is set, the homepage uses the built-in default hotel photograph.</p></div><div className="flex gap-3"><Camera className="h-5 w-5 text-primary shrink-0" /><p>Room photos can be replaced individually from the Rooms tab. The new image is stored in Supabase Storage and its URL is saved with the room record.</p></div><div className="flex gap-3"><ShieldCheck className="h-5 w-5 text-primary shrink-0" /><p>Only an authenticated administrator can upload or change website images.</p></div></CardContent></Card>
           </div>
         </TabsContent>
       </Tabs>
