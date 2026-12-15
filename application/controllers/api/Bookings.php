@@ -124,6 +124,37 @@ class Bookings extends Base_api
         $this->respond_created($booking, 'Booking created successfully');
     }
 
+    // GET /api/cron/checkout-reminders — invoked by the Vercel daily cron.
+    public function checkout_reminders(): void
+    {
+        $secret = getenv('CRON_SECRET') ?: '';
+        $authorization = trim((string) ($this->input->get_request_header('Authorization', TRUE) ?: ($_SERVER['HTTP_AUTHORIZATION'] ?? '')));
+        if ($secret === '' || !hash_equals('Bearer ' . $secret, $authorization)) {
+            $this->respond_forbidden('Scheduled task authorization failed.');
+        }
+
+        $due = $this->db->query(
+            "SELECT id FROM bookings
+             WHERE status IN ('confirmed', 'checked_in')
+               AND check_out = CURRENT_DATE
+               AND checkout_reminder_sent_at IS NULL
+             ORDER BY id ASC"
+        )->result_array();
+
+        $sent = 0;
+        foreach ($due as $row) {
+            $booking = $this->Booking_model->find((int) $row['id']);
+            if ($this->_send_booking_email($booking, 'checkout_reminder')) {
+                $this->db->where('id', (int) $row['id'])->update('bookings', [
+                    'checkout_reminder_sent_at' => date('Y-m-d H:i:sP'),
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ]);
+                $sent++;
+            }
+        }
+        $this->respond_success(['due' => count($due), 'emails_sent' => $sent], 'Checkout reminder task completed.');
+    }
+
     // POST /api/bookings/checkout — demo payment first, then create a pending reservation.
     public function checkout(): void
     {
@@ -356,13 +387,15 @@ class Bookings extends Base_api
             'declined' => 'Your booking was not approved',
             'checked_out' => 'Thank you for staying with us',
             'extension' => 'Your stay has been extended',
+            'checkout_reminder' => 'Your check-out is today',
         ];
         $messages = [
             'receipt' => 'Your demo payment was recorded. This is a test transaction. No real money was collected. Your reservation is now awaiting hotel approval.',
             'confirmed' => 'Good news. The hotel has approved your reservation. We look forward to welcoming you.',
             'declined' => 'The hotel was unable to approve this reservation. Please contact the hotel if you need assistance.',
             'checked_out' => 'Your stay has been marked as checked out. We hope to welcome you again.',
-            'extension' => 'Your requested extension was approved automatically because the room is available. The additional nights have been added to your reservation.',
+            'extension' => 'Your requested extension was approved because the room is available. The additional nights have been added to your reservation.',
+            'checkout_reminder' => 'This is a friendly reminder that your scheduled check-out date is today. Please contact reception if you need assistance or would like to request an extension.',
         ];
         $extra = $event === 'receipt'
             ? '<p><strong>Demo transaction:</strong> ' . htmlspecialchars((string) ($payment['transaction_ref'] ?? ''), ENT_QUOTES, 'UTF-8') . '</p><p style="color:#9a3412"><strong>TEST ONLY:</strong> No real money was collected.</p>'
