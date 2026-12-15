@@ -39,6 +39,7 @@ export default function Home() {
   const { data: availableRooms, isLoading: availabilityLoading, isError: availabilityError } = useQuery({
     queryKey: ["home-availability", availabilityCheckIn, availabilityCheckOut],
     queryFn: () => api.getAvailableRooms(availabilityCheckIn, availabilityCheckOut),
+    refetchInterval: 30000,
   });
 
   const handleSearch = () => {
