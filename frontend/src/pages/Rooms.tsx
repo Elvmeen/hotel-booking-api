@@ -26,7 +26,7 @@ export default function Rooms() {
   
   const [typeFilter, setTypeFilter] = useState("all");
   const [capacityFilter, setCapacityFilter] = useState(initialCapacity);
-  const [priceRange, setPriceRange] = useState([1000]); // Max price
+  const [priceRange, setPriceRange] = useState([Number.MAX_SAFE_INTEGER]); // Max price in base currency
   const [checkIn, setCheckIn] = useState(searchParams.get("check_in") || "");
   const [checkOut, setCheckOut] = useState(searchParams.get("check_out") || "");
   const { data: currencySettings } = useQuery({ queryKey: ["currency-settings"], queryFn: api.getCurrencySettings });
@@ -49,6 +49,11 @@ export default function Rooms() {
   const isLoading = roomsLoading || (validDates && availabilityLoading);
   const privacyMode = siteSettings?.availability_mode || "standard";
   const sourceRooms = validDates && privacyMode === "standard" ? (availableRooms || []) : (rooms || []);
+  const maxCataloguePrice = Math.max(0, ...(rooms || []).map((room: any) => Number(room.price_per_night) || 0));
+  const maxFilterPrice = Math.max(1000, Math.ceil(maxCataloguePrice / 1000) * 1000);
+  useEffect(() => {
+    if (maxCataloguePrice > 0 && priceRange[0] === Number.MAX_SAFE_INTEGER) setPriceRange([maxFilterPrice]);
+  }, [maxCataloguePrice, maxFilterPrice, priceRange]);
 
   const filteredRooms = useMemo(() => {
     if (!sourceRooms) return [];
@@ -142,9 +147,8 @@ export default function Rooms() {
                   <span className="text-sm font-mono text-primary">{formatHotelPrice(priceRange[0], displayCurrency, currencySettings?.base_currency || "NGN", currencySettings?.rates || {})}</span>
                 </div>
                 <Slider
-                  defaultValue={[1000]}
-                  max={1500}
-                  step={50}
+                  max={maxFilterPrice}
+                  step={Math.max(50, Math.ceil(maxFilterPrice / 100))}
                   value={priceRange}
                   onValueChange={setPriceRange}
                   data-testid="filter-price"
@@ -157,7 +161,7 @@ export default function Rooms() {
                 onClick={() => {
                   setTypeFilter("all");
                   setCapacityFilter("all");
-                  setPriceRange([1000]);
+                  setPriceRange([maxFilterPrice]);
                   setCheckIn("");
                   setCheckOut("");
                 }}
