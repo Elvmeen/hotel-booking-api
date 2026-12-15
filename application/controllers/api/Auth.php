@@ -76,6 +76,7 @@ class Auth extends Base_api
         // Remove password from response and include the selected portal in the session.
         unset($user['password']);
         $user['portal'] = $portal;
+        if ($portal === 'customer') unset($user['admin_permissions']);
 
         $this->respond_success([
             'token' => $this->_issue_token($user, $portal),
