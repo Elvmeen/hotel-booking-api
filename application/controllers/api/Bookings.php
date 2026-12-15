@@ -84,44 +84,9 @@ class Bookings extends Base_api
     // POST /api/bookings
     public function create(): void
     {
-        $this->require_auth();
-
-        $data   = $this->get_json_body();
-        $errors = $this->_validate_create($data);
-        if ($errors) {
-            $this->respond_validation_error($errors);
-        }
-
-        $room = $this->Room_model->find((int) $data['room_id']);
-        if (!$room || $room['status'] !== 'available') {
-            $this->respond_error('Room is not available');
-        }
-        $guestCount = (int) ($data['guests'] ?? 1);
-        if ($guestCount > (int) $room['capacity']) {
-            $this->respond_validation_error(['guests' => 'Guest count exceeds this room capacity']);
-        }
-
-        if (!$this->Booking_model->is_room_available($data['room_id'], $data['check_in'], $data['check_out'])) {
-            $this->respond_error('Room is not available for the selected dates', 409);
-        }
-
-        $nights     = (int) round((strtotime($data['check_out']) - strtotime($data['check_in'])) / 86400);
-        $total      = $nights * (float) $room['price_per_night'];
-
-        $id      = $this->Booking_model->create([
-            'user_id'      => $this->auth_user['id'],
-            'room_id'      => (int) $data['room_id'],
-            'check_in'     => $data['check_in'],
-            'check_out'    => $data['check_out'],
-            'nights'       => $nights,
-            'guests'       => (int) ($data['guests'] ?? 1),
-            'total_price'  => $total,
-            'status'       => 'pending',
-            'special_requests' => $data['special_requests'] ?? '',
-        ]);
-
-        $booking = $this->Booking_model->find($id);
-        $this->respond_created($booking, 'Booking created successfully');
+        // Keep the legacy endpoint compatible, but never allow a reservation
+        // to be created without passing through the payment checkout flow.
+        $this->checkout();
     }
 
     // GET /api/cron/checkout-reminders — invoked by the Vercel daily cron.
@@ -301,6 +266,7 @@ class Bookings extends Base_api
                 'check_out' => $newCheckout,
                 'nights' => (int) $booking['nights'] + $extraNights,
                 'total_price' => $newTotal,
+                'checkout_reminder_sent_at' => null,
             ]);
             $this->db->insert('payments', [
                 'booking_id' => $id,
