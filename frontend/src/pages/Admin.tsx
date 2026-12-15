@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-const DEFAULT_HERO = "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1920&q=85";
+const DEFAULT_HERO = "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1920&q=80";
 type RoomDraft = { room_number: string; type: string; floor: string; capacity: string; price_per_night: string; description: string; amenities: string; status: string };
 const emptyDraft: RoomDraft = { room_number: "", type: "Standard Room", floor: "1", capacity: "2", price_per_night: "", description: "", amenities: "WiFi, TV, Air Conditioning", status: "available" };
 
