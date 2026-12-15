@@ -355,6 +355,45 @@ class Bookings extends Base_api
         $this->respond_success($updatedBooking, 'Booking updated successfully');
     }
 
+    // POST /api/bookings/{id}/offer — an explicit administrator approval sends a guest offer.
+    public function offer(int $id): void
+    {
+        $this->require_permission('bookings.manage');
+        $booking = $this->Booking_model->find($id);
+        if (!$booking) $this->respond_not_found('Booking not found');
+        $data = $this->get_json_body();
+        $type = (string)($data['offer_type'] ?? '');
+        if (!in_array($type, ['alternative_room', 'refund'], true)) $this->respond_validation_error(['offer_type' => 'Choose an alternative-room or refund suggestion.']);
+
+        $offeredRoom = null;
+        if ($type === 'alternative_room') {
+            $roomId = (int)($data['offered_room_id'] ?? 0);
+            $offeredRoom = $this->Room_model->find($roomId);
+            if (!$offeredRoom || !in_array($offeredRoom['status'], ['available', 'active'], true)
+                || (int)$offeredRoom['capacity'] < (int)$booking['guests']
+                || !$this->Booking_model->is_room_available($roomId, (string)$booking['check_in'], (string)$booking['check_out'], $id)) {
+                $this->respond_error('Choose an active alternative room that is available for the full stay and has enough capacity.', 409);
+            }
+        }
+
+        $offerStatus = $type === 'alternative_room' ? 'alternative_offered' : 'refund_offered';
+        $this->db->where('id', $id)->update('bookings', [
+            'offer_status' => $offerStatus,
+            'offered_room_id' => $offeredRoom ? (int)$offeredRoom['id'] : null,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+        $reference = htmlspecialchars((string)$booking['booking_reference'], ENT_QUOTES, 'UTF-8');
+        $guest = htmlspecialchars((string)($booking['guest_name'] ?? 'Guest'), ENT_QUOTES, 'UTF-8');
+        $roomText = $offeredRoom ? htmlspecialchars((string)$offeredRoom['type'] . ' · ' . (string)$offeredRoom['room_number'], ENT_QUOTES, 'UTF-8') : '';
+        $message = $type === 'alternative_room'
+            ? '<p>We can offer this alternative room for your requested dates: <strong>' . $roomText . '</strong>.</p><p>Please reply to this email or contact reception to accept the alternative. Your original request is not yet confirmed.</p>'
+            : '<p>We could not allocate the requested room. We can discuss a refund of the demo payment recorded for this request. No automatic or real-money refund has been processed.</p><p>Please contact reception to confirm the next step.</p>';
+        $html = '<div style="font-family:Arial,sans-serif;color:#172033;max-width:600px;margin:auto;padding:28px"><h2>Update on your Grand Palais request</h2><p>Hello ' . $guest . ',</p>' . $message . '<p><strong>Booking reference:</strong> ' . $reference . '</p><p>Grand Palais Hotel</p></div>';
+        $sent = $this->_send_resend_email((string)($booking['guest_email'] ?? ''), 'Grand Palais booking option · ' . $reference, $html);
+        if (!$sent) $this->respond_error('The offer was saved, but the email could not be sent. Check the email configuration and try again.', 502);
+        $this->respond_success(['offer_status' => $offerStatus, 'offered_room_id' => $offeredRoom['id'] ?? null], 'The approved suggestion was emailed to the guest.');
+    }
+
     // DELETE /api/bookings/{id}
     public function delete(int $id): void
     {
