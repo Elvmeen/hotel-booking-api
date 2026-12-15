@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ElementType } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { format } from "date-fns";
@@ -20,7 +20,7 @@ const DEFAULT_HERO = "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?
 type RoomDraft = { room_number: string; type: string; floor: string; capacity: string; price_per_night: string; description: string; amenities: string; status: string };
 const emptyDraft: RoomDraft = { room_number: "", type: "Standard Room", floor: "1", capacity: "2", price_per_night: "", description: "", amenities: "WiFi, TV, Air Conditioning", status: "available" };
 
-function StatCard({ icon: Icon, label, value, note }: { icon: React.ElementType; label: string; value: string | number; note: string }) {
+function StatCard({ icon: Icon, label, value, note }: { icon: ElementType; label: string; value: string | number; note: string }) {
   return <Card className="border-border/60 shadow-sm"><CardContent className="p-5 flex items-center gap-4">
     <div className="h-11 w-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center"><Icon className="h-5 w-5" /></div>
     <div className="min-w-0"><p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground font-semibold">{label}</p>
