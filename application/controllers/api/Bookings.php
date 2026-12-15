@@ -158,6 +158,8 @@ class Bookings extends Base_api
             $this->respond_error('This room is no longer available for the selected dates.', 409);
         }
         $total = $nights * (float) $room['price_per_night'];
+        $bookingCurrency = strtoupper((string)($room['currency_code'] ?? 'USD'));
+        $bookingExchangeRate = 1.0;
 
         $bookingId = $this->Booking_model->create([
             'user_id' => (int) $this->auth_user['id'],
@@ -167,6 +169,8 @@ class Bookings extends Base_api
             'nights' => $nights,
             'guests' => $guestCount,
             'total_price' => $total,
+            'currency_code' => $bookingCurrency,
+            'exchange_rate' => $bookingExchangeRate,
             'status' => 'pending',
             'special_requests' => $data['special_requests'] ?? '',
         ]);
@@ -179,6 +183,8 @@ class Bookings extends Base_api
         $this->db->insert('payments', [
             'booking_id' => $bookingId,
             'amount' => $total,
+            'currency_code' => $bookingCurrency,
+            'exchange_rate' => $bookingExchangeRate,
             'method' => 'online',
             'status' => 'completed',
             'transaction_ref' => $paymentReference,
@@ -195,7 +201,7 @@ class Bookings extends Base_api
         $booking = $this->Booking_model->find($bookingId);
         $payment = [
             'amount' => number_format($total, 2, '.', ''),
-            'currency' => 'USD',
+            'currency' => $bookingCurrency,
             'method' => 'demo',
             'status' => 'completed',
             'transaction_ref' => $paymentReference,
@@ -207,7 +213,7 @@ class Bookings extends Base_api
         $this->respond_created([
             'booking' => $booking,
             'payment' => $payment,
-            'receipt' => ['reference' => $paymentReference, 'amount' => $payment['amount'], 'currency' => 'USD'],
+            'receipt' => ['reference' => $paymentReference, 'amount' => $payment['amount'], 'currency' => $bookingCurrency],
         ], 'Demo payment successful. Your reservation is awaiting hotel approval.');
     }
 
