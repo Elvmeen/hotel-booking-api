@@ -8,7 +8,7 @@ class Room_model extends CI_Model
     public function all(int $page = 1, int $per_page = 15, array $filters = []): array
     {
         $offset = ($page - 1) * $per_page;
-        $this->db->select("r.*, rt.name AS type, rt.base_price AS price_per_night, rt.capacity, rt.description AS description, rt.description AS type_description, (r.images::jsonb ->> 0) AS image_url", FALSE);
+        $this->db->select("r.*, rt.name AS type, rt.base_price AS price_per_night, rt.currency_code AS currency_code, rt.capacity, rt.description AS description, rt.description AS type_description, (r.images::jsonb ->> 0) AS image_url", FALSE);
         $this->db->from($this->table . ' r');
         $this->db->join('room_types rt', 'rt.id = r.room_type_id', 'left');
         $this->_apply_filters($filters);
@@ -28,7 +28,7 @@ class Room_model extends CI_Model
     public function find(int $id): ?array
     {
         $row = $this->db
-            ->select("r.*, rt.name AS type, rt.base_price AS price_per_night, rt.capacity, rt.description AS description, rt.description AS type_description, (r.images::jsonb ->> 0) AS image_url", FALSE)
+            ->select("r.*, rt.name AS type, rt.base_price AS price_per_night, rt.currency_code AS currency_code, rt.capacity, rt.description AS description, rt.description AS type_description, (r.images::jsonb ->> 0) AS image_url", FALSE)
             ->from($this->table . ' r')
             ->join('room_types rt', 'rt.id = r.room_type_id', 'left')
             ->where('r.id', $id)
@@ -40,7 +40,7 @@ class Room_model extends CI_Model
 
     public function available(string $check_in, string $check_out, string $type = ''): array
     {
-        $this->db->select("r.*, rt.name AS type, rt.base_price AS price_per_night, rt.capacity, rt.description AS description, (r.images::jsonb ->> 0) AS image_url", FALSE);
+        $this->db->select("r.*, rt.name AS type, rt.base_price AS price_per_night, rt.currency_code AS currency_code, rt.capacity, rt.description AS description, (r.images::jsonb ->> 0) AS image_url", FALSE);
         $this->db->from($this->table . ' r');
         $this->db->join('room_types rt', 'rt.id = r.room_type_id', 'left');
         $this->db->where('r.status', 'available');
