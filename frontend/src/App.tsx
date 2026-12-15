@@ -35,8 +35,8 @@ function Router() {
             <Route path="/rooms/:id" component={RoomDetail} />
             <Route path="/login" component={Login} />
             <Route path="/register" component={Register} />
-            <Route path="/forgot-password" component={ForgotPassword} />
-            <Route path="/reset-password" component={ResetPassword} />
+            <Route path="/forgot-password" component={() => <ForgotPassword />} />
+            <Route path="/reset-password" component={() => <ResetPassword />} />
             <Route path="/dashboard" component={Dashboard} />
             <Route component={NotFound} />
           </Switch>
