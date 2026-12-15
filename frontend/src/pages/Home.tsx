@@ -7,7 +7,7 @@ import { DayPicker } from "react-day-picker";
 import "react-day-picker/dist/style.css";
 import { motion } from "framer-motion";
 
-import { api } from "@/lib/api";
+import { api, getRoomImage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -173,9 +173,9 @@ export default function Home() {
                   <Link href={`/rooms/${room.id}`}>
                     <Card className="h-full overflow-hidden hover:shadow-xl transition-shadow cursor-pointer group border-border/50">
                       <div className="h-64 relative overflow-hidden bg-muted">
-                        {room.image_url ? (
+                        {getRoomImage(room) ? (
                           <img 
-                            src={room.image_url} 
+                            src={getRoomImage(room)} 
                             alt={room.type} 
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                           />
