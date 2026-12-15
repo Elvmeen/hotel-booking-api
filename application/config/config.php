@@ -5,11 +5,11 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 |--------------------------------------------------------------------------
 | Base Site URL
 |--------------------------------------------------------------------------
-| Leave blank — CodeIgniter auto-detects the URL.
+| Leave blank â CodeIgniter auto-detects the URL.
 | This works correctly on Render, localhost, and any other host.
 */
 
-$config['base_url'] = getenv('APP_URL') ?: 'https://hotel-booking-api-1-zmcs.onrender.com/';
+$config['base_url'] = getenv('APP_URL') ?: '';
 
 $config['index_page'] = '';
 
@@ -36,10 +36,10 @@ $config['error_views_path'] = '';
 $config['cache_path'] = APPPATH . 'cache/';
 $config['cache_query_string'] = FALSE;
 $config['encryption_key'] = getenv('ENCRYPTION_KEY') ?: 'CHANGE_THIS_32_CHAR_KEY_IN_PROD12';
-$config['sess_driver'] = 'files';
+$config['sess_driver'] = 'database';
 $config['sess_cookie_name'] = 'hotel_session';
 $config['sess_expiration'] = 7200;
-$config['sess_save_path'] = sys_get_temp_dir();
+$config['sess_save_path'] = 'ci_sessions';
 $config['sess_match_ip'] = FALSE;
 $config['sess_time_to_update'] = 300;
 $config['sess_regenerate_destroy'] = FALSE;
