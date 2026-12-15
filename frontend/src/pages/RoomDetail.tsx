@@ -10,7 +10,7 @@ import {
   ChevronLeft, ArrowRight, CheckCircle
 } from "lucide-react";
 
-import { api, Room, getRoomImage, getRoomAmenities } from "@/lib/api";
+import { api, Room, getRoomImage, getRoomImages, getRoomAmenities } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -59,6 +59,7 @@ export default function RoomDetail() {
   const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({});
   const [guests, setGuests] = useState("1");
   const [specialRequests, setSpecialRequests] = useState("");
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
   const { data: room, isLoading } = useQuery<Room>({
     queryKey: ["room", id],
@@ -143,6 +144,8 @@ export default function RoomDetail() {
   if (!room) return null;
 
   const gradient = roomGradients[room.type] || 'from-stone-700 to-stone-500';
+  const galleryImages = getRoomImages(room);
+  const heroPhoto = selectedImage || galleryImages[0];
   const amenities = getRoomAmenities(room.amenities);
   const maxGuests = Array.from({ length: room.capacity }, (_, i) => i + 1);
 
@@ -153,7 +156,7 @@ export default function RoomDetail() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         className={`h-72 md:h-96 bg-gradient-to-br ${gradient} relative bg-cover bg-center`}
-        style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.20), rgba(0,0,0,0.35)), url("${getRoomImage(room)}")` }}
+        style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.20), rgba(0,0,0,0.35)), url("${heroPhoto}")` }}
       >
         <div className="absolute inset-0 bg-black/20" />
         <div className="container mx-auto px-4 h-full flex flex-col justify-end pb-8 relative z-10">
@@ -178,6 +181,20 @@ export default function RoomDetail() {
           </div>
         </div>
       </motion.div>
+
+      {galleryImages.length > 1 && (
+        <div className="container mx-auto px-4 pt-5">
+          <div className="flex gap-3 overflow-x-auto pb-2">
+            {galleryImages.map((image, index) => (
+              <button key={image} type="button" onClick={() => setSelectedImage(image)}
+                className={heroPhoto === image ? "shrink-0 h-20 w-28 sm:h-24 sm:w-36 overflow-hidden rounded-lg border-2 border-primary ring-2 ring-primary/15" : "shrink-0 h-20 w-28 sm:h-24 sm:w-36 overflow-hidden rounded-lg border-2 border-transparent opacity-75 hover:opacity-100"}
+                aria-label={"View room photograph " + (index + 1)}>
+                <img src={image} alt={room.type + " room view " + (index + 1)} className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
