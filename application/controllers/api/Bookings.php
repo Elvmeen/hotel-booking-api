@@ -29,17 +29,16 @@ class Bookings extends Base_api
 
         $filters = [];
 
-        // Guests only see their own bookings
+        // Guests only see their own bookings. Administrators need explicit view permission.
         if ($this->auth_user['role'] === 'admin') {
             $this->require_permission('bookings.view');
+            if ($this->input->get('user_id')) $filters['user_id'] = (int) $this->input->get('user_id');
+            if ($this->input->get('room_id')) $filters['room_id'] = (int) $this->input->get('room_id');
+            if ($this->input->get('from')) $filters['from'] = $this->input->get('from');
+            if ($this->input->get('to')) $filters['to'] = $this->input->get('to');
+            if ($this->input->get('search')) $filters['search'] = $this->input->get('search');
         } else {
             $filters['user_id'] = $this->auth_user['id'];
-        } else {
-            if ($this->input->get('user_id'))  $filters['user_id']  = (int) $this->input->get('user_id');
-            if ($this->input->get('room_id'))  $filters['room_id']  = (int) $this->input->get('room_id');
-            if ($this->input->get('from'))     $filters['from']     = $this->input->get('from');
-            if ($this->input->get('to'))       $filters['to']       = $this->input->get('to');
-            if ($this->input->get('search'))   $filters['search']   = $this->input->get('search');
         }
 
         if ($this->input->get('status')) $filters['status'] = $this->input->get('status');
