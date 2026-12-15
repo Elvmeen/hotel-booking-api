@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS public.ci_sessions (
     id VARCHAR(128) PRIMARY KEY,
     ip_address VARCHAR(45) NOT NULL,
     timestamp BIGINT NOT NULL DEFAULT 0,
-    data BYTEA NOT NULL
+    data TEXT NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_email ON public.users(email);
