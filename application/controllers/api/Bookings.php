@@ -89,6 +89,10 @@ class Bookings extends Base_api
         if (!$room || $room['status'] !== 'available') {
             $this->respond_error('Room is not available');
         }
+        $guestCount = (int) ($data['guests'] ?? 1);
+        if ($guestCount > (int) $room['capacity']) {
+            $this->respond_validation_error(['guests' => 'Guest count exceeds this room capacity']);
+        }
 
         if (!$this->Booking_model->is_room_available($data['room_id'], $data['check_in'], $data['check_out'])) {
             $this->respond_error('Room is not available for the selected dates', 409);
@@ -127,6 +131,9 @@ class Bookings extends Base_api
         if ($this->auth_user['role'] !== 'admin') {
             if ((int) $booking['user_id'] !== (int) $this->auth_user['id']) {
                 $this->respond_forbidden();
+            }
+            if (($booking['status'] ?? '') !== 'pending') {
+                $this->respond_error('Only pending bookings can be cancelled', 409);
             }
         }
 
