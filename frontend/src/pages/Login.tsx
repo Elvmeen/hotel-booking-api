@@ -27,6 +27,9 @@ export default function Login({ adminMode = false }: { adminMode?: boolean }) {
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const requestedReturnTo = new URLSearchParams(window.location.search).get("returnTo");
+  const returnTo = requestedReturnTo && requestedReturnTo.startsWith("/") && !requestedReturnTo.startsWith("//") && !requestedReturnTo.startsWith("/admin")
+    ? requestedReturnTo : null;
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -39,7 +42,7 @@ export default function Login({ adminMode = false }: { adminMode?: boolean }) {
       if (adminMode && result.user.role !== "admin") throw new Error("This sign-in page is for hotel administrators only.");
       login(result.token, result.user);
       toast({ title: "Welcome back!", description: `Good to see you, ${result.user.name}.` });
-      setLocation(adminMode ? "/admin" : "/dashboard");
+      setLocation(adminMode ? "/admin" : (returnTo || "/dashboard"));
     } catch (err: any) {
       toast({
         variant: "destructive",
@@ -143,7 +146,7 @@ export default function Login({ adminMode = false }: { adminMode?: boolean }) {
             {!adminMode && <div className="mt-6 pt-6 border-t border-border text-center">
               <p className="text-sm text-muted-foreground">
                 New to Grand Palais?{" "}
-                <Link href="/register" className="text-primary font-medium hover:underline" data-testid="link-register">
+                <Link href={returnTo ? `/register?returnTo=${encodeURIComponent(returnTo)}` : "/register"} className="text-primary font-medium hover:underline" data-testid="link-register">
                   Create an account
                 </Link>
               </p>
