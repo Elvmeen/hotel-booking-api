@@ -124,8 +124,8 @@ class Currency extends Base_api
         $context = stream_context_create(['http' => ['timeout' => 10, 'ignore_errors' => true, 'header' => "Accept: application/json\r\nUser-Agent: GrandPalaisHotel/1.0\r\n"]]);
         $body = @file_get_contents($url, false, $context);
         $payload = $body ? json_decode($body, true) : null;
-        if (!is_array($payload) || ($payload['result'] ?? '') !== 'success' || empty($payload['rates']) || !is_array($payload['rates'])) {
-            if (!empty($entry['rates'])) return (array)$entry['rates'];
+        if (!is_array($payload) || ($payload['result'] ?? '') !== 'success' || empty($payload['rates']) || !is_array($payload['rates']) || (int)($payload['time_last_update_unix'] ?? 0) < (time() - 172800)) {
+            if (!$force && !empty($entry['rates'])) return (array)$entry['rates'];
             return [$base => 1.0];
         }
         $rates = [];
