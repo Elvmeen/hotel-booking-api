@@ -29,6 +29,8 @@ $route['api/auth/admin-reset-password']['POST']  = 'api/auth/admin_reset_passwor
 $route['api/site-settings']['GET']  = 'api/site_settings/index';
 $route['api/site-settings/admin']['GET'] = 'api/site_settings/admin_index';
 $route['api/site-settings']['PUT']  = 'api/site_settings/update';
+$route['api/currency']['GET'] = 'api/currency/index';
+$route['api/currency']['PUT'] = 'api/currency/update';
 
 /* -------------------------------------------------------
  | Rooms
