@@ -320,7 +320,7 @@ class Auth extends Base_api
         $this->require_auth();
         $data = $this->get_json_body();
         $userId = (int)($this->auth_user['id'] ?? 0);
-        if ($userId < 1) $this->respond_unauthorized('Please sign in again.');
+        if ($userId < 1) $this->respond_error('Please sign in again.', 401);
 
         $name = trim((string)($data['name'] ?? $this->auth_user['name'] ?? ''));
         $email = strtolower(trim((string)($data['email'] ?? $this->auth_user['email'] ?? '')));
