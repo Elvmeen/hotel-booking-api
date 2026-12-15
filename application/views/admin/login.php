@@ -22,4 +22,7 @@
         </div>
         <button type="submit" class="btn btn-primary btn-full">Sign in</button>
     </form>
+    <p style="margin-top:16px;text-align:center;font-size:13px">
+        <a href="/forgot-password">Forgot your password?</a>
+    </p>
 </div>
