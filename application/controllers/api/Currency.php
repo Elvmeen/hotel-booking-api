@@ -79,7 +79,7 @@ class Currency extends Base_api
         $settings = [
             'base_currency' => $newBase,
             'enabled_currencies' => json_encode($enabled),
-            'currency_custom_rates' => json_encode($custom),
+            'currency_custom_rates' => ($newBase !== $oldBase ? '{}' : json_encode($custom)),
         ];
         foreach ($settings as $key => $value) {
             $this->db->query(
