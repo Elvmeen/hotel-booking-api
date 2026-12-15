@@ -83,7 +83,7 @@ class Rooms extends Base_api
     // POST /api/rooms
     public function create(): void
     {
-        $this->require_admin();
+        $this->require_permission('rooms.manage');
         $data   = $this->get_json_body();
         $errors = $this->_validate($data);
 
