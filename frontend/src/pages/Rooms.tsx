@@ -33,7 +33,7 @@ export default function Rooms() {
   const { data: siteSettings } = useQuery({ queryKey: ["site-settings"], queryFn: api.getSiteSettings });
   const [displayCurrency, setDisplayCurrency] = useState(getSelectedCurrency());
   useEffect(() => { const sync = () => setDisplayCurrency(getSelectedCurrency()); window.addEventListener("hotel-currency-change", sync); return () => window.removeEventListener("hotel-currency-change", sync); }, []);
-  useEffect(() => { const enabled = currencySettings?.enabled_currencies || []; if (enabled.length && !enabled.includes(displayCurrency)) { setDisplayCurrency(currencySettings.base_currency); setSelectedCurrency(currencySettings.base_currency); } }, [currencySettings?.enabled_currencies?.join("|")]);
+  useEffect(() => { const enabled = currencySettings?.enabled_currencies || []; if (currencySettings && enabled.length && !enabled.includes(displayCurrency)) { setDisplayCurrency(currencySettings.base_currency); setSelectedCurrency(currencySettings.base_currency); } }, [currencySettings?.enabled_currencies?.join("|")]);
 
   const { data: rooms, isLoading: roomsLoading } = useQuery({
     queryKey: ["rooms"],
