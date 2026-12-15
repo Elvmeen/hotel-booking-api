@@ -30,6 +30,7 @@ export default function Rooms() {
   const [checkIn, setCheckIn] = useState(searchParams.get("check_in") || "");
   const [checkOut, setCheckOut] = useState(searchParams.get("check_out") || "");
   const { data: currencySettings } = useQuery({ queryKey: ["currency-settings"], queryFn: api.getCurrencySettings });
+  const { data: siteSettings } = useQuery({ queryKey: ["site-settings"], queryFn: api.getSiteSettings });
   const [displayCurrency, setDisplayCurrency] = useState(getSelectedCurrency());
   useEffect(() => { const sync = () => setDisplayCurrency(getSelectedCurrency()); window.addEventListener("hotel-currency-change", sync); return () => window.removeEventListener("hotel-currency-change", sync); }, []);
   useEffect(() => { const enabled = currencySettings?.enabled_currencies || []; if (enabled.length && !enabled.includes(displayCurrency)) { setDisplayCurrency(currencySettings.base_currency); setSelectedCurrency(currencySettings.base_currency); } }, [currencySettings?.enabled_currencies?.join("|")]);
@@ -46,7 +47,8 @@ export default function Rooms() {
     refetchInterval: validDates ? 30000 : false,
   });
   const isLoading = roomsLoading || (validDates && availabilityLoading);
-  const sourceRooms = validDates ? (availableRooms || []) : (rooms || []);
+  const privacyMode = siteSettings?.availability_mode || "standard";
+  const sourceRooms = validDates && privacyMode === "standard" ? (availableRooms || []) : (rooms || []);
 
   const filteredRooms = useMemo(() => {
     if (!sourceRooms) return [];
@@ -137,7 +139,7 @@ export default function Rooms() {
               <div className="space-y-4">
                 <div className="flex justify-between">
                   <label className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Max Price</label>
-                  <span className="text-sm font-mono text-primary">${priceRange[0]}</span>
+                  <span className="text-sm font-mono text-primary">{formatHotelPrice(priceRange[0], displayCurrency, currencySettings?.base_currency || "NGN", currencySettings?.rates || {})}</span>
                 </div>
                 <Slider
                   defaultValue={[1000]}
@@ -171,9 +173,9 @@ export default function Rooms() {
           <div className="mb-6 flex justify-between items-center">
             <div>
               <h2 className="text-xl font-medium">
-                {isLoading ? "Checking availability..." : `${filteredRooms.length} ${validDates ? "Rooms available for your dates" : "Rooms in our inventory"}`}
+                {isLoading ? "Loading rooms..." : privacyMode !== "standard" && validDates ? "Rooms available to request" : `${filteredRooms.length} ${validDates ? "Rooms available for your dates" : "Rooms in our inventory"}`}
               </h2>
-              {validDates && !availabilityError && <div className="mt-2 flex flex-wrap gap-2">{Object.entries(availabilityByType).map(([type,count])=><span key={type} className="rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">{type}: <strong className="text-primary">{count} available</strong></span>)}</div>}
+              {validDates && privacyMode === "standard" && !availabilityError && <div className="mt-2 flex flex-wrap gap-2">{Object.entries(availabilityByType).map(([type,count])=><span key={type} className="rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">{type}: <strong className="text-primary">{count} available</strong></span>)}</div>}
             </div>
           </div>
 
