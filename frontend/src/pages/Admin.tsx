@@ -8,7 +8,7 @@ import {
   Clock, Search, LogOut, Home, ImagePlus, Upload, Pencil, Plus, ExternalLink,
   ShieldCheck, RefreshCw, Users, Camera, Hotel, ArrowUpRight
 } from "lucide-react";
-import { api, Booking, Room, getRoomImage } from "@/lib/api";
+import { api, Booking, Room, getRoomImage, getRoomImages } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -52,7 +52,7 @@ export default function Admin() {
   const [roomEditorOpen, setRoomEditorOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [draft, setDraft] = useState<RoomDraft>(emptyDraft);
-  const [roomImage, setRoomImage] = useState<File | null>(null);
+  const [roomImages, setRoomImages] = useState<File[]>([]);
   const [heroImage, setHeroImage] = useState<File | null>(null);
   const [savingHero, setSavingHero] = useState(false);
 
@@ -88,27 +88,30 @@ export default function Admin() {
       let saved: Room;
       if (editingRoom) saved = await api.updateRoom(editingRoom.id, payload);
       else saved = await api.createRoom(payload);
-      if (roomImage) {
-        const uploaded = await api.uploadMedia(roomImage, "room", saved.id);
-        saved = await api.updateRoom(saved.id, { image_url: uploaded.url });
+      if (roomImages.length) {
+        if (roomImages.length > 10) throw new Error("Choose no more than 10 room photographs.");
+        const uploaded = [];
+        for (const file of roomImages) uploaded.push(await api.uploadMedia(file, "room", saved.id));
+        const urls = uploaded.map(item => item.url);
+        saved = await api.updateRoom(saved.id, { image_url: urls[0], images: JSON.stringify(urls) });
       }
       return saved;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-rooms"] });
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
-      setRoomEditorOpen(false); setRoomImage(null); setEditingRoom(null); setDraft(emptyDraft);
+      setRoomEditorOpen(false); setRoomImages([]); setEditingRoom(null); setDraft(emptyDraft);
       toast({ title: "Room saved", description: "Room details and images have been updated." });
     },
     onError: (error: any) => toast({ variant: "destructive", title: "Room could not be saved", description: error.message }),
   });
 
-  const openNewRoom = () => { setEditingRoom(null); setDraft(emptyDraft); setRoomImage(null); setRoomEditorOpen(true); };
+  const openNewRoom = () => { setEditingRoom(null); setDraft(emptyDraft); setRoomImages([]); setRoomEditorOpen(true); };
   const openEditRoom = (room: Room) => {
     setEditingRoom(room);
     setDraft({ room_number: room.room_number, type: room.type, floor: String(room.floor), capacity: String(room.capacity),
       price_per_night: String(room.price_per_night), description: room.description || "", amenities: room.amenities || "", status: room.status });
-    setRoomImage(null); setRoomEditorOpen(true);
+    setRoomImages([]); setRoomEditorOpen(true);
   };
 
   const saveHero = async () => {
@@ -209,9 +212,9 @@ export default function Admin() {
           </div>
           <label className="block space-y-1.5 text-sm font-medium">Description<textarea className="w-full rounded-md border bg-white p-3 min-h-24" value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})} /></label>
           <label className="block space-y-1.5 text-sm font-medium">Amenities <span className="font-normal text-muted-foreground">(comma separated)</span><Input value={draft.amenities} onChange={e=>setDraft({...draft,amenities:e.target.value})} /></label>
-          <div className="rounded-xl border border-dashed p-4 space-y-2"><p className="text-sm font-semibold">Room photograph</p>{editingRoom && <img src={getRoomImage(editingRoom)} alt="Current room" className="h-32 w-full object-cover rounded-lg" />}
-            <Input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setRoomImage(e.target.files?.[0] || null)} />
-            <p className="text-xs text-muted-foreground">{roomImage ? `${roomImage.name} · ${(roomImage.size/1024/1024).toFixed(1)} MB` : "Choose a new image to replace the current photo. JPG, PNG or WebP, max 8 MB."}</p></div>
+          <div className="rounded-xl border border-dashed p-4 space-y-2"><p className="text-sm font-semibold">Room photo gallery</p>{editingRoom && <div className="flex gap-2 overflow-x-auto">{getRoomImages(editingRoom).map((image,index)=><img key={image} src={image} alt={"Current room view " + (index + 1)} className="h-24 w-32 shrink-0 object-cover rounded-lg" />)}</div>}
+            <Input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>setRoomImages(Array.from(e.target.files || []))} />
+            <p className="text-xs text-muted-foreground">{roomImages.length ? roomImages.length + " new photograph(s) selected." : "Choose up to 10 photos. New uploads replace the room's current gallery. JPG, PNG or WebP, max 8 MB each."}</p></div>
           <div className="flex justify-end gap-2 pt-2"><Button type="button" variant="outline" onClick={()=>setRoomEditorOpen(false)}>Cancel</Button><Button type="submit" disabled={saveRoomMutation.isPending}>{saveRoomMutation.isPending ? "Saving..." : editingRoom ? "Save changes" : "Create room"}</Button></div>
         </form>
       </div>
