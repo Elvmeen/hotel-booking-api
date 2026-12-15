@@ -207,7 +207,7 @@ class Auth extends Base_api
         }
 
         $baseUrl = rtrim($this->config->item('base_url') ?: 'https://grandpalais.vercel.app', '/');
-        $resetUrl = $baseUrl . '/reset-password?token=' . rawurlencode($token);
+        $resetUrl = $baseUrl . '/reset-password#token=' . rawurlencode($token);
         $safeName = htmlspecialchars((string) ($user['name'] ?? 'Guest'), ENT_QUOTES, 'UTF-8');
         $safeUrl = htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8');
         $from = getenv('RESEND_FROM_EMAIL') ?: 'Grand Palais <noreply@elvlab.info>';
