@@ -144,6 +144,11 @@ class Base_api extends CI_Controller
         }
         if (!is_array($permissions)) $permissions = [];
         if (!empty($permissions['full_access']) || !empty($permissions[$permission])) return;
+        $implied = [
+            'bookings.view' => 'bookings.manage',
+            'users.view' => 'users.manage',
+        ];
+        if (isset($implied[$permission]) && !empty($permissions[$implied[$permission]])) return;
         $this->respond_forbidden('Your administrator account does not have permission to perform this action.');
     }
 
