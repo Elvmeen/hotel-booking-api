@@ -142,8 +142,8 @@ export default function Admin() {
   const yearKey = todayKey.slice(0, 4);
   const confirmedBookings = bookings.filter(b => b.status === "confirmed");
   const revenueToday = confirmedBookings.filter(b => String(b.check_in).slice(0, 10) === todayKey).reduce((sum, b) => sum + bookingValueInBase(b), 0);
-  const revenueMonth = confirmedBookings.filter(b => String(b.check_in).slice(0, 7) === monthKey).reduce((sum, b) => sum + Number(b.total_price || 0), 0);
-  const revenueYear = confirmedBookings.filter(b => String(b.check_in).slice(0, 4) === yearKey).reduce((sum, b) => sum + Number(b.total_price || 0), 0);
+  const revenueMonth = confirmedBookings.filter(b => String(b.check_in).slice(0, 7) === monthKey).reduce((sum, b) => sum + bookingValueInBase(b), 0);
+  const revenueYear = confirmedBookings.filter(b => String(b.check_in).slice(0, 4) === yearKey).reduce((sum, b) => sum + bookingValueInBase(b), 0);
   const bookingsCreatedToday = bookings.filter(b => String(b.created_at || "").slice(0, 10) === todayKey).length;
   const statusCounts = ["pending", "confirmed", "cancelled", "checked_in", "checked_out", "completed"].map(status => ({ status, count: bookings.filter(b => b.status === status).length }));
   const recentBookings = [...bookings].sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()).slice(0, 10);
