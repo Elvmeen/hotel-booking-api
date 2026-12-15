@@ -36,6 +36,9 @@ COPY . .
 
 RUN composer install --no-interaction --no-dev --optimize-autoloader
 
+# Fail the deployment build if any PHP source file contains a syntax error.
+RUN find application -type f -name '*.php' -exec php -l {} \\; && php -l index.php
+
 RUN if [ ! -e system ]; then \
         ln -s vendor/codeigniter/framework/system system; \
     fi
