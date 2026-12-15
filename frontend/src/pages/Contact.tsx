@@ -8,6 +8,12 @@ export default function Contact() {
   const email = settings?.public_contact_email || "";
   const phone = settings?.public_contact_phone || "";
   const address = settings?.public_contact_address || "";
+  const latitude = settings?.public_contact_latitude || "";
+  const longitude = settings?.public_contact_longitude || "";
+  const hasCoordinates = latitude !== "" && longitude !== "" && Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude));
+  const mapQuery = hasCoordinates ? `${latitude},${longitude}` : address;
+  const mapEmbed = mapQuery ? `https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed` : "";
+  const mapLink = mapQuery ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}` : "";
 
   return <div className="container mx-auto max-w-4xl px-4 py-12">
     <div className="mx-auto mb-10 max-w-2xl text-center">
@@ -18,7 +24,7 @@ export default function Contact() {
     <div className="grid gap-5 md:grid-cols-3">
       <Card className="border-border/60"><CardHeader><Mail className="h-6 w-6 text-primary" /><CardTitle className="font-serif text-lg">Email</CardTitle></CardHeader><CardContent>{isLoading ? "Loading..." : email ? <a className="break-all text-primary hover:underline" href={`mailto:${email}`}>{email}</a> : <span className="text-sm text-muted-foreground">Email contact details will be added soon.</span>}</CardContent></Card>
       <Card className="border-border/60"><CardHeader><Phone className="h-6 w-6 text-primary" /><CardTitle className="font-serif text-lg">Phone</CardTitle></CardHeader><CardContent>{isLoading ? "Loading..." : phone ? <a className="text-primary hover:underline" href={`tel:${phone.replace(/[^+\d]/, "")}`}>{phone}</a> : <span className="text-sm text-muted-foreground">Phone contact details will be added soon.</span>}</CardContent></Card>
-      <Card className="border-border/60"><CardHeader><MapPin className="h-6 w-6 text-primary" /><CardTitle className="font-serif text-lg">Address</CardTitle></CardHeader><CardContent>{isLoading ? "Loading..." : address || <span className="text-sm text-muted-foreground">Hotel address will be added soon.</span>}</CardContent></Card>
+      <Card className="border-border/60"><CardHeader><MapPin className="h-6 w-6 text-primary" /><CardTitle className="font-serif text-lg">Address & location</CardTitle></CardHeader><CardContent className="space-y-3">{isLoading ? "Loading..." : address || <span className="text-sm text-muted-foreground">Hotel address will be added soon.</span>}{hasCoordinates && <p className="text-xs text-muted-foreground">Coordinates: {latitude}, {longitude}</p>}{mapEmbed && <div className="overflow-hidden rounded-xl border border-border"><iframe title="Hotel location on Google Maps" src={mapEmbed} className="h-64 w-full" loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></div>}{mapLink && <a href={mapLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">Open directions in Google Maps</a>}</CardContent></Card>
     </div>
   </div>;
 }
