@@ -36,7 +36,7 @@ export default function Home() {
   const heroImage = heroImages[heroIndex] || DEFAULT_HERO;
   const availabilityCheckIn = dateRange.from ? format(dateRange.from, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
   const availabilityCheckOut = dateRange.to ? format(dateRange.to, "yyyy-MM-dd") : format(addDays(dateRange.from || new Date(), 1), "yyyy-MM-dd");
-  const { data: availableRooms } = useQuery({
+  const { data: availableRooms, isLoading: availabilityLoading, isError: availabilityError } = useQuery({
     queryKey: ["home-availability", availabilityCheckIn, availabilityCheckOut],
     queryFn: () => api.getAvailableRooms(availabilityCheckIn, availabilityCheckOut),
   });
@@ -57,7 +57,7 @@ export default function Home() {
   return (
     <div className="flex flex-col min-h-screen">
       <section className="relative min-h-[760px] h-[88vh] w-full flex items-center justify-center overflow-hidden">
-        <img key={heroImage} src={heroImage} alt="Grand Palais hotel exterior" fetchPriority="high" onError={event => { if (event.currentTarget.src !== DEFAULT_HERO) event.currentTarget.src = DEFAULT_HERO; }} className="absolute inset-0 z-0 h-full w-full object-cover object-center" />
+        <motion.img key={heroImage} initial={{ opacity: 0.35 }} animate={{ opacity: 1 }} transition={{ duration: 1.1 }} src={heroImage} alt="Grand Palais hotel exterior" fetchPriority="high" onError={event => { if (event.currentTarget.src !== DEFAULT_HERO) event.currentTarget.src = DEFAULT_HERO; }} className="absolute inset-0 z-0 h-full w-full object-cover object-center" />
         <div className="absolute inset-0 z-[1] bg-gradient-to-b from-slate-950/55 via-slate-950/45 to-slate-950/70" />
         <div className="container relative z-10 mx-auto px-4 flex flex-col items-center text-center pt-20">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: "easeOut" }}>
@@ -130,7 +130,7 @@ export default function Home() {
                       <CardContent className="p-6">
                         <div className="flex justify-between items-start mb-4"><h3 className="text-xl font-serif font-bold capitalize">{room.type}</h3><Badge variant="secondary" className="font-mono">{room.capacity} Guests</Badge></div>
                         <p className="text-muted-foreground text-sm line-clamp-2 mb-3">{room.description || "A beautiful and comfortable room designed for your perfect stay at Grand Palais."}</p>
-                        <p className="text-xs font-semibold text-emerald-700 mb-4">{availableRooms?.filter((available: any) => available.type === room.type).length || 0} {room.type} rooms available for these dates</p>
+                        <p className="text-xs font-semibold text-emerald-700 mb-4">{availabilityLoading ? "Checking availability…" : availabilityError ? "Check your dates for availability" : `${availableRooms?.filter((available: any) => available.type === room.type).length || 0} ${room.type} rooms available for these dates`}</p>
                         <div className="flex items-center text-primary font-medium text-sm group-hover:text-accent transition-colors">Explore Room <ArrowRight className="ml-1 h-3 w-3" /></div>
                       </CardContent>
                     </Card>
