@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS public.bookings (
     status VARCHAR(20) NOT NULL DEFAULT 'pending',
     special_requests TEXT,
     cancellation_reason TEXT,
+    checkout_reminder_sent_at TIMESTAMPTZ,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
     CONSTRAINT bookings_valid_dates CHECK (check_out > check_in)
@@ -99,3 +100,5 @@ CREATE INDEX IF NOT EXISTS idx_payments_booking_id ON public.payments(booking_id
 
 -- To grant admin privileges to an account after it registers:
 -- UPDATE public.users SET role = 'admin' WHERE email = 'your-account@example.com';
+
+CREATE INDEX IF NOT EXISTS idx_bookings_checkout_reminders ON public.bookings (check_out, status) WHERE checkout_reminder_sent_at IS NULL;
