@@ -110,6 +110,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="text-sm text-muted-foreground text-center md:text-right">
             <p>&copy; {new Date().getFullYear()} Grand Palais Hotel.</p>
             <p className="mt-1">All rights reserved.</p>
+            <p className="mt-1 text-xs"><a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">Exchange rates by ExchangeRate-API</a></p>
           </div>
         </div>
       </footer>
