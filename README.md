@@ -36,12 +36,14 @@ The API and booking functions require the Vercel production environment variable
 
 ## Features
 
-- Browse rooms and room details.
-- Filter rooms by type, capacity, and price.
-- Register and sign in with JWT authentication.
-- Create, view, and cancel bookings.
-- Admin dashboard for rooms, bookings, and users.
-- PostgreSQL-backed sessions for the PHP admin interface.
+- Browse rooms and view live availability for selected dates.
+- Register and sign in with separate customer and administrator sessions.
+- Complete a clearly labelled demo payment before submitting a reservation.
+- Receive payment receipts and booking status emails when Resend is configured.
+- Extend confirmed stays online, with availability checks and incremental demo payment.
+- Admin dashboard for room quantities, physical room numbers, bookings, users, and email alerts.
+- Daily checkout reminder emails through a protected Vercel cron job.
+- Rotating homepage gallery with up to five administrator-managed images.
 - Separate frontend and PHP backend services under one Vercel project.
 
 ## Repository layout
@@ -53,10 +55,9 @@ The API and booking functions require the Vercel production environment variable
 │   ├── models/               # PostgreSQL data access
 │   └── views/admin/          # PHP admin dashboard
 ├── assets/                   # PHP admin assets
-├── database/                 # MySQL reference schema and migrations
+├── database/                 # PostgreSQL migrations for Supabase
 ├── docker/                   # Apache/PHP startup configuration
 ├── frontend/                 # React + Vite guest application
-├── Dockerfile                # General PHP container
 ├── Dockerfile.vercel         # Vercel PHP container entrypoint
 ├── supabase_schema.sql       # Non-destructive PostgreSQL baseline schema
 └── vercel.json               # Vercel frontend/backend routing
@@ -81,8 +82,12 @@ Configure these for **Production** and **Preview**:
 | `DB_USER` | No | Supabase pooler user; defaults to `postgres` |
 | `JWT_SECRET` | Recommended | Private JWT signing secret |
 | `ENCRYPTION_KEY` | Recommended | CodeIgniter encryption key |
+| `RESEND_API_KEY` | Yes for email | Resend API key for receipts and booking notifications |
+| `RESEND_FROM_EMAIL` | Recommended | Verified sender address |
+| `RESEND_REPLY_TO` | Recommended | Hotel reply-to address |
+| `CRON_SECRET` | Yes for checkout reminders | Protects the daily scheduled checkout reminder endpoint |
 
-The Vercel project already has private values for `JWT_SECRET` and `ENCRYPTION_KEY`. Set `DB_PASS` to the database password from the Supabase project settings. Do not commit database passwords or secret keys to Git.
+The Vercel project already has private values for `JWT_SECRET`, `ENCRYPTION_KEY`, and `CRON_SECRET`. Set `DB_PASS` to the database password from the Supabase project settings. Do not commit database passwords or secret keys to Git.
 
 [Open the Vercel environment-variable settings](https://vercel.com/aminu-muhammads-projects-4923e5d5/grandpalais/settings/environment-variables).
 
