@@ -380,6 +380,8 @@ class Bookings extends Base_api
             'confirmed' => 'Your Grand Palais booking is confirmed · ' . $reference,
             'declined' => 'Update on your Grand Palais booking · ' . $reference,
             'checked_out' => 'Thank you for staying at Grand Palais · ' . $reference,
+            'extension' => 'Your stay has been extended · ' . $reference,
+            'checkout_reminder' => 'Your Grand Palais check-out is today · ' . $reference,
         ];
         $headings = [
             'receipt' => 'Demo payment received',
@@ -397,7 +399,7 @@ class Bookings extends Base_api
             'extension' => 'Your requested extension was approved because the room is available. The additional nights have been added to your reservation.',
             'checkout_reminder' => 'This is a friendly reminder that your scheduled check-out date is today. Please contact reception if you need assistance or would like to request an extension.',
         ];
-        $extra = $event === 'receipt'
+        $extra = in_array($event, ['receipt', 'extension'], true)
             ? '<p><strong>Demo transaction:</strong> ' . htmlspecialchars((string) ($payment['transaction_ref'] ?? ''), ENT_QUOTES, 'UTF-8') . '</p><p style="color:#9a3412"><strong>TEST ONLY:</strong> No real money was collected.</p>'
             : '';
         $html = '<div style="font-family:Arial,sans-serif;color:#172033;max-width:600px;margin:auto;padding:28px">'
