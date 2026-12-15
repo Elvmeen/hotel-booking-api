@@ -123,6 +123,7 @@ class Base_api extends CI_Controller
             $this->respond_unauthorized('This account is suspended.');
         }
 
+        $user['portal'] = ($payload['portal'] ?? (($user['role'] ?? '') === 'admin' ? 'admin' : 'customer')) === 'admin' ? 'admin' : 'customer';
         $this->auth_user = $user;
     }
 
@@ -132,7 +133,7 @@ class Base_api extends CI_Controller
     protected function require_admin(): void
     {
         $this->require_auth();
-        if (($this->auth_user['role'] ?? '') !== 'admin') {
+        if (($this->auth_user['role'] ?? '') !== 'admin' || ($this->auth_user['portal'] ?? 'admin') !== 'admin') {
             $this->respond_forbidden('Admin access required');
         }
     }
