@@ -13,7 +13,7 @@ class Booking_model extends CI_Model
     {
         $offset = ($page - 1) * $per_page;
 
-        $this->db->select('b.*, u.name AS guest_name, u.email AS guest_email, r.room_number, rt.name AS room_type, rt.base_price AS price_per_night');
+        $this->db->select('b.*, b.cancellation_reason AS notes, u.name AS guest_name, u.email AS guest_email, r.room_number, rt.name AS room_type, rt.base_price AS price_per_night');
         $this->db->from($this->table . ' b');
         $this->db->join('users u',      'u.id = b.user_id',    'left');
         $this->db->join('rooms r',      'r.id = b.room_id',    'left');
@@ -39,7 +39,7 @@ class Booking_model extends CI_Model
     public function find(int $id): ?array
     {
         $row = $this->db
-            ->select('b.*, u.name AS guest_name, u.email AS guest_email, r.room_number, rt.name AS room_type, rt.base_price AS price_per_night')
+            ->select('b.*, b.cancellation_reason AS notes, u.name AS guest_name, u.email AS guest_email, r.room_number, rt.name AS room_type, rt.base_price AS price_per_night')
             ->from($this->table . ' b')
             ->join('users u',      'u.id = b.user_id',       'left')
             ->join('rooms r',      'r.id = b.room_id',       'left')
@@ -54,7 +54,7 @@ class Booking_model extends CI_Model
     {
         $offset = ($page - 1) * $per_page;
         return $this->db
-            ->select('b.*, r.room_number, rt.name AS room_type, rt.base_price AS price_per_night')
+            ->select('b.*, b.cancellation_reason AS notes, r.room_number, rt.name AS room_type, rt.base_price AS price_per_night')
             ->from($this->table . ' b')
             ->join('rooms r',      'r.id = b.room_id',       'left')
             ->join('room_types rt','rt.id = r.room_type_id', 'left')
@@ -128,6 +128,10 @@ class Booking_model extends CI_Model
 
     public function update(int $id, array $data): bool
     {
+        if (array_key_exists('notes', $data)) {
+            $data['cancellation_reason'] = $data['notes'];
+            unset($data['notes']);
+        }
         $data['updated_at'] = date('Y-m-d H:i:s');
         return $this->db->where('id', $id)->update($this->table, $data);
     }

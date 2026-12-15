@@ -163,8 +163,9 @@ export const api = {
   },
 
   cancelBooking: async (id: number): Promise<void> => {
-    const res = await authFetch(`/api/bookings/${id}/cancel`, {
-      method: 'POST',
+    const res = await authFetch(`/api/bookings/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status: 'cancelled' }),
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.message || 'Failed to cancel booking');

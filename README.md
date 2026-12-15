@@ -159,7 +159,7 @@ Do not use a public demo password for a production administrator.
 | `GET` | `/api/rooms/available` | Search available rooms |
 | `GET` | `/api/bookings` | List the current user's bookings |
 | `POST` | `/api/bookings` | Create a booking |
-| `POST` | `/api/bookings/{id}/cancel` | Cancel a booking |
+| `PUT` | `/api/bookings/{id}` | Update booking status (use `status: cancelled` to cancel) |
 
 Protected API requests use:
 
