@@ -42,6 +42,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link href="/rooms" className="text-sm font-medium hover:text-accent transition-colors" data-testid="nav-rooms">
               Rooms & Suites
             </Link>
+            <Link href="/contact" className="text-sm font-medium hover:text-accent transition-colors">Contact us</Link>
             {isAuthenticated ? (
               <>
                 <Link href="/dashboard" className="text-sm font-medium hover:text-accent transition-colors" data-testid="nav-dashboard">
