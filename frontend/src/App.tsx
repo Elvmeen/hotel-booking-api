@@ -50,12 +50,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <AuthProvider>
-          <WouterRouter>
+        <WouterRouter>
+          <AuthProvider>
             <Router />
-          </WouterRouter>
-          <Toaster />
-        </AuthProvider>
+          </AuthProvider>
+        </WouterRouter>
+        <Toaster />
       </TooltipProvider>
     </QueryClientProvider>
   );
