@@ -88,7 +88,7 @@ export default function Admin() {
 
   const bookingsQuery = useQuery({ queryKey: ["admin-bookings"], queryFn: api.getMyBookings, enabled: isAuthenticated });
   const roomsQuery = useQuery({ queryKey: ["admin-rooms"], queryFn: () => api.getRooms({ per_page: "100" }), enabled: isAuthenticated });
-  const settingsQuery = useQuery({ queryKey: ["site-settings"], queryFn: api.getAdminSiteSettings, enabled: isAuthenticated });
+  const settingsQuery = useQuery({ queryKey: ["admin-site-settings"], queryFn: api.getAdminSiteSettings, enabled: isAuthenticated });
   const usersQuery = useQuery({ queryKey: ["admin-users"], queryFn: () => api.getUsers(), enabled: isAuthenticated });
   const availabilityQuery = useQuery({ queryKey: ["admin-room-availability", inventoryCheckIn, inventoryCheckOut], queryFn: () => api.getAvailableRooms(inventoryCheckIn, inventoryCheckOut), enabled: isAuthenticated && Boolean(inventoryCheckIn && inventoryCheckOut && inventoryCheckOut > inventoryCheckIn) });
 
@@ -217,7 +217,7 @@ export default function Admin() {
       for (const file of heroImages) uploaded.push(await api.uploadMedia(file, "home"));
       const urls = uploaded.map(item => item.url);
       await api.updateSiteSettings({ home_hero_images: JSON.stringify(urls), home_hero_image: urls[0] || "" });
-      await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin-site-settings"] });
       setHeroImages([]);
       toast({ title: "Homepage gallery updated", description: urls.length + " photographs will rotate on the homepage." });
     } catch (error: any) {
