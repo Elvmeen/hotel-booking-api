@@ -80,6 +80,7 @@ export default function RoomDetail() {
     catch { return ""; }
   });
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [showPayment, setShowPayment] = useState(false);
 
   // Keep the guest's choices when authentication redirects away from this page.
   useEffect(() => {
@@ -114,7 +115,7 @@ export default function RoomDetail() {
   }, [room, nights]);
 
   const bookMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (paymentMode: 'demo_success' | 'demo_fail') => {
       // If an administrator books from the guest site, downgrade this session first.
       if (user?.role === 'admin' && user.portal !== 'customer') {
         const session = await api.startCustomerSession();
@@ -130,12 +131,13 @@ export default function RoomDetail() {
         check_out: format(dateRange.to!, 'yyyy-MM-dd'),
         guests: parseInt(guests),
         special_requests: specialRequests,
+        payment_mode: paymentMode,
       });
     },
-    onSuccess: (booking) => {
+    onSuccess: (result) => {
       toast({
-        title: "Booking confirmed!",
-        description: `Your booking ${booking.booking_reference} is confirmed. See you soon!`,
+        title: "Demo payment successful",
+        description: `Booking ${result.booking.booking_reference} is awaiting hotel approval. A demo receipt has been emailed if email delivery is configured.`,
       });
       try { sessionStorage.removeItem(`grandpalais-booking-${id}`); } catch { /* ignore */ }
       setLocation("/dashboard");
@@ -163,7 +165,7 @@ export default function RoomDetail() {
       toast({ variant: "destructive", title: "Invalid dates", description: "Check-out must be after check-in." });
       return;
     }
-    bookMutation.mutate();
+    setShowPayment(true);
   };
 
   if (isLoading) {
@@ -368,25 +370,37 @@ export default function RoomDetail() {
                   </div>
                 )}
 
-                <Button
-                  className="w-full h-12 text-base font-semibold"
-                  onClick={handleBook}
-                  disabled={bookMutation.isPending}
-                  data-testid="btn-confirm-booking"
-                >
-                  {bookMutation.isPending ? (
+                {!showPayment ? (
+                  <Button
+                    className="w-full h-12 text-base font-semibold"
+                    onClick={handleBook}
+                    disabled={bookMutation.isPending}
+                    data-testid="btn-confirm-booking"
+                  >
                     <span className="flex items-center gap-2">
-                      <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
-                      Confirming...
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-2">
-                      {isAuthenticated ? "Confirm Booking" : "Sign In to Book"}
+                      {isAuthenticated ? "Continue to Payment" : "Sign In to Continue"}
                       <ArrowRight className="h-4 w-4" />
                     </span>
-                  )}
-                </Button>
-
+                  </Button>
+                ) : (
+                  <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+                    <div>
+                      <p className="font-semibold text-primary">Demo payment</p>
+                      <p className="text-xs text-muted-foreground mt-1">This is a test checkout. No real money will be collected. Your booking will remain pending until the hotel approves it.</p>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Amount to simulate</span>
+                      <strong>${totalPrice || "0.00"}</strong>
+                    </div>
+                    <Button className="w-full h-11" onClick={() => bookMutation.mutate('demo_success')} disabled={bookMutation.isPending || !totalPrice}>
+                      {bookMutation.isPending ? "Processing demo payment..." : "Simulate successful payment"}
+                    </Button>
+                    <Button variant="outline" className="w-full" onClick={() => bookMutation.mutate('demo_fail')} disabled={bookMutation.isPending}>
+                      Simulate declined payment
+                    </Button>
+                    <Button variant="ghost" className="w-full" onClick={() => setShowPayment(false)} disabled={bookMutation.isPending}>Back to booking details</Button>
+                  </div>
+                )}
                 {!isAuthenticated && (
                   <p className="text-xs text-center text-muted-foreground">
                     You'll be redirected to sign in first.
