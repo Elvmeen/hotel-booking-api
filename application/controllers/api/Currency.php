@@ -12,9 +12,9 @@ class Currency extends Base_api
 
     public function index(): void
     {
-        $base = strtoupper($this->_setting('base_currency', 'NGN'));
+        $base = strtoupper($this->_setting('base_currency', 'USD'));
         if (!in_array($base, $this->supported, true)) $base = 'NGN';
-        $enabled = json_decode($this->_setting('enabled_currencies', '["NGN","USD","GBP","EUR"]'), true);
+        $enabled = json_decode($this->_setting('enabled_currencies', '["USD","NGN","GBP","EUR"]'), true);
         if (!is_array($enabled)) $enabled = [$base];
         $enabled = array_values(array_unique(array_filter(array_map('strtoupper', $enabled), fn($c) => in_array($c, $this->supported, true))));
         if (!in_array($base, $enabled, true)) array_unshift($enabled, $base);
