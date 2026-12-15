@@ -19,6 +19,8 @@ $route['api/auth/logout']['POST']   = 'api/auth/logout';
 $route['api/auth/me']['GET']        = 'api/auth/me';
 $route['api/auth/forgot-password']['POST'] = 'api/auth/forgot_password';
 $route['api/auth/reset-password']['POST']  = 'api/auth/reset_password';
+$route['api/auth/admin-forgot-password']['POST'] = 'api/auth/admin_forgot_password';
+$route['api/auth/admin-reset-password']['POST']  = 'api/auth/admin_reset_password';
 
 /* -------------------------------------------------------
  | Site settings
