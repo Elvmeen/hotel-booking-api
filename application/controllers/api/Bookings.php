@@ -329,6 +329,13 @@ class Bookings extends Base_api
             $this->respond_error('No valid fields provided');
         }
 
+        if (!$customerAction && isset($update['status']) && $update['status'] === 'confirmed') {
+            if (!$this->Booking_model->is_room_available((int)$booking['room_id'], (string)$booking['check_in'], (string)$booking['check_out'], $id)) {
+                $this->respond_error('This room is already allocated for part of the selected stay. Reassign the booking to an available room before confirming it.', 409);
+            }
+            $update['allocation_status'] = 'assigned';
+        }
+
         $previousStatus = (string) ($booking['status'] ?? '');
         $this->Booking_model->update($id, $update);
         $updatedBooking = $this->Booking_model->find($id);
