@@ -32,6 +32,9 @@ export default function Register() {
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const requestedReturnTo = new URLSearchParams(window.location.search).get("returnTo");
+  const returnTo = requestedReturnTo && requestedReturnTo.startsWith("/") && !requestedReturnTo.startsWith("//") && !requestedReturnTo.startsWith("/admin")
+    ? requestedReturnTo : null;
 
   const { register, handleSubmit, formState: { errors } } = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
@@ -46,7 +49,7 @@ export default function Register() {
         title: "Account created!",
         description: `Welcome to Grand Palais, ${result.user.name}. Your stay begins here.`,
       });
-      setLocation("/rooms");
+      setLocation(returnTo || "/rooms");
     } catch (err: any) {
       toast({
         variant: "destructive",
@@ -179,7 +182,7 @@ export default function Register() {
             <div className="mt-6 pt-6 border-t border-border text-center">
               <p className="text-sm text-muted-foreground">
                 Already have an account?{" "}
-                <Link href="/login" className="text-primary font-medium hover:underline" data-testid="link-login">
+                <Link href={returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : "/login"} className="text-primary font-medium hover:underline" data-testid="link-login">
                   Sign in
                 </Link>
               </p>
