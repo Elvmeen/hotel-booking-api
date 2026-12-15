@@ -43,7 +43,7 @@ export interface Booking {
   id: number; booking_reference: string; user_id: number; room_id: number;
   check_in: string; check_out: string; nights: number; guests: number;
   total_price: string;
-  status: 'pending' | 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled';
+  status: 'pending' | 'confirmed' | 'checked_in' | 'checked_out' | 'completed' | 'cancelled';
   special_requests: string; notes: string | null; created_at: string; updated_at: string;
   guest_name: string; guest_email: string; room_number: string; room_type: string;
   price_per_night: string;
