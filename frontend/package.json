@@ -66,6 +66,9 @@
     "wouter": "^3.3.5",
     "zod": "^3.24.2"
   },
+  "overrides": {
+    "@babel/helpers": "7.29.19"
+  },
   "devDependencies": {
     "@types/node": "^22.14.1",
     "@types/react": "^19.0.10",
