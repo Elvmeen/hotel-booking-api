@@ -30,7 +30,9 @@ class Bookings extends Base_api
         $filters = [];
 
         // Guests only see their own bookings
-        if ($this->auth_user['role'] !== 'admin') {
+        if ($this->auth_user['role'] === 'admin') {
+            $this->require_permission('bookings.view');
+        } else {
             $filters['user_id'] = $this->auth_user['id'];
         } else {
             if ($this->input->get('user_id'))  $filters['user_id']  = (int) $this->input->get('user_id');
@@ -154,6 +156,7 @@ class Bookings extends Base_api
         }
 
         if ($this->auth_user['role'] === 'admin') {
+            $this->require_permission('bookings.manage');
             if (isset($data['special_requests'])) $update['special_requests'] = $data['special_requests'];
             if (isset($data['notes']))            $update['notes'] = $data['notes'];
         }
@@ -169,7 +172,7 @@ class Bookings extends Base_api
     // DELETE /api/bookings/{id}
     public function delete(int $id): void
     {
-        $this->require_admin();
+        $this->require_permission('bookings.manage');
 
         $booking = $this->Booking_model->find($id);
         if (!$booking) {
