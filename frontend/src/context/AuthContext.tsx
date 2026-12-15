@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { api, User, getToken, setToken, clearToken } from '@/lib/api';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface AuthContextType {
   user: User | null;
@@ -12,6 +13,12 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const queryClient = useQueryClient();
+  const clearPrivateQueries = () => {
+    queryClient.removeQueries({ queryKey: ['my-bookings'] });
+    queryClient.removeQueries({ queryKey: ['admin-bookings'] });
+    queryClient.removeQueries({ queryKey: ['admin-users'] });
+  };
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -34,11 +41,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = (token: string, userData: User) => {
     setToken(token);
     setUser(userData);
+    clearPrivateQueries();
   };
 
   const logout = async () => {
     await api.logout();
     setUser(null);
+    clearPrivateQueries();
   };
 
   return (
