@@ -117,6 +117,10 @@ export const api = {
     const data = await readJson<{ settings: Record<string, string> }>(res);
     return data.settings || {};
   },
+  getAdminSiteSettings: async (): Promise<Record<string, string>> => {
+    const data = await readJson<{ settings: Record<string, string> }>(await authFetch('/api/site-settings/admin'));
+    return data.settings || {};
+  },
   updateSiteSettings: async (settings: Record<string, string>): Promise<void> => {
     await readJson(await authFetch('/api/site-settings', { method: 'PUT', body: JSON.stringify(settings) }));
   },
