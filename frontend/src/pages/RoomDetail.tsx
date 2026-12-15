@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { format, differenceInDays } from "date-fns";
@@ -53,6 +53,7 @@ function AmenityBadge({ amenity }: { amenity: string }) {
 export default function RoomDetail() {
   const { id } = useParams<{ id: string }>();
   const { user, isAuthenticated, login } = useAuth();
+  const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
@@ -87,6 +88,10 @@ export default function RoomDetail() {
       if (user?.role === 'admin' && user.portal !== 'customer') {
         const session = await api.startCustomerSession();
         login(session.token, session.user);
+        // Clear any administrator-wide reservation data before rendering the guest dashboard.
+        queryClient.removeQueries({ queryKey: ["my-bookings"] });
+        queryClient.removeQueries({ queryKey: ["admin-bookings"] });
+        queryClient.removeQueries({ queryKey: ["admin-users"] });
       }
       return api.createBooking({
         room_id: room!.id,
