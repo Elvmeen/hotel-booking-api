@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, type ElementType } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { format } from "date-fns";
+import { addDays, format } from "date-fns";
 import {
   BedDouble, CalendarRange, DollarSign, Search, LogOut, Home, ImagePlus,
   Upload, Pencil, Plus, ExternalLink, ShieldCheck, RefreshCw, Users, Camera, Hotel
@@ -62,8 +62,8 @@ export default function Admin() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [userSearch, setUserSearch] = useState("");
   const [roomSearch, setRoomSearch] = useState("");
-  const [inventoryCheckIn, setInventoryCheckIn] = useState("");
-  const [inventoryCheckOut, setInventoryCheckOut] = useState("");
+  const [inventoryCheckIn, setInventoryCheckIn] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [inventoryCheckOut, setInventoryCheckOut] = useState(format(addDays(new Date(), 1), "yyyy-MM-dd"));
   const [adminEditorOpen, setAdminEditorOpen] = useState(false);
   const [editingAdmin, setEditingAdmin] = useState<any>(null);
   const [adminName, setAdminName] = useState("");
@@ -74,6 +74,8 @@ export default function Admin() {
   const [roomEditorOpen, setRoomEditorOpen] = useState(false);
   const [bulkRoomMode, setBulkRoomMode] = useState(false);
   const [bulkRoomNumbers, setBulkRoomNumbers] = useState("");
+  const [bulkRoomQuantity, setBulkRoomQuantity] = useState("5");
+  const [bulkRoomStartNumber, setBulkRoomStartNumber] = useState("101");
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [draft, setDraft] = useState<RoomDraft>(emptyDraft);
   const [roomImages, setRoomImages] = useState<File[]>([]);
@@ -112,7 +114,7 @@ export default function Admin() {
   useEffect(() => { if (settingsQuery.data) { setNotificationsEnabled(settingsQuery.data.admin_email_notifications !== "false"); setNotificationEmail(settingsQuery.data.admin_notification_email || ""); } }, [settingsQuery.data]);
   const totalRevenue = bookings.filter(b => b.status !== "cancelled").reduce((sum, b) => sum + Number(b.total_price || 0), 0);
   const pendingCount = bookings.filter(b => b.status === "pending").length;
-  const availableCount = rooms.filter(r => r.status === "available" || r.status === "active").length;
+  const availableCount = availabilityQuery.data ? availabilityQuery.data.length : rooms.filter(r => r.status === "available" || r.status === "active").length;
   const todayKey = format(new Date(), "yyyy-MM-dd");
   const monthKey = todayKey.slice(0, 7);
   const yearKey = todayKey.slice(0, 4);
@@ -149,8 +151,17 @@ export default function Admin() {
         description: draft.description.trim(), amenities: draft.amenities.trim(), status: draft.status,
       };
       if (!editingRoom && bulkRoomMode) {
-        const numbers = [...new Set(bulkRoomNumbers.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean))];
-        if (!numbers.length) throw new Error("Enter at least one room number.");
+        const quantity = Number(bulkRoomQuantity);
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) throw new Error("Enter a quantity from 1 to 100.");
+        const match = bulkRoomStartNumber.trim().match(/^(.*?)(\d+)$/);
+        if (!match) throw new Error("The starting room number must end with a number, for example 101 or A101.");
+        const prefix = match[1];
+        const firstNumber = Number(match[2]);
+        const width = match[2].length;
+        const numbers = Array.from({ length: quantity }, (_, index) => prefix + String(firstNumber + index).padStart(width, "0"));
+        const existingNumbers = new Set(rooms.map(room => String(room.room_number)));
+        const duplicates = numbers.filter(number => existingNumbers.has(number));
+        if (duplicates.length) throw new Error("These room numbers already exist: " + duplicates.join(", "));
         const created: Room[] = [];
         for (const roomNumber of numbers) created.push(await api.createRoom({ ...payload, room_number: roomNumber }));
         if (roomImages.length) {
@@ -183,18 +194,18 @@ export default function Admin() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-rooms"] });
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
-      setRoomEditorOpen(false); setRoomImages([]); setCurrentRoomImages([]); setReplaceRoomGallery(false); setEditingRoom(null); setDraft(emptyDraft); setBulkRoomMode(false); setBulkRoomNumbers("");
+      setRoomEditorOpen(false); setRoomImages([]); setCurrentRoomImages([]); setReplaceRoomGallery(false); setEditingRoom(null); setDraft(emptyDraft); setBulkRoomMode(false); setBulkRoomNumbers(""); setBulkRoomQuantity("5"); setBulkRoomStartNumber("101");
       toast({ title: result.createdCount > 1 ? result.createdCount + " rooms created" : "Room saved", description: result.createdCount > 1 ? "The new physical rooms were added under the selected room category." : "Room details and images have been updated." });
     },
     onError: (error: any) => { queryClient.invalidateQueries({ queryKey: ["admin-rooms"] }); queryClient.invalidateQueries({ queryKey: ["rooms"] }); toast({ variant: "destructive", title: "Room could not be saved", description: error.message }); },
   });
 
-  const openNewRoom = () => { setEditingRoom(null); setDraft(emptyDraft); setRoomImages([]); setCurrentRoomImages([]); setReplaceRoomGallery(false); setBulkRoomMode(false); setBulkRoomNumbers(""); setRoomEditorOpen(true); };
+  const openNewRoom = () => { setEditingRoom(null); setDraft(emptyDraft); setRoomImages([]); setCurrentRoomImages([]); setReplaceRoomGallery(false); setBulkRoomMode(false); setBulkRoomNumbers(""); setBulkRoomQuantity("5"); setBulkRoomStartNumber("101"); setRoomEditorOpen(true); };
   const openEditRoom = (room: Room) => {
     setEditingRoom(room);
     setDraft({ room_number: room.room_number, type: room.type, floor: String(room.floor), capacity: String(room.capacity),
       price_per_night: String(room.price_per_night), description: room.description || "", amenities: room.amenities || "", status: room.status });
-    setRoomImages([]); setCurrentRoomImages(getSavedRoomImages(room)); setReplaceRoomGallery(false); setBulkRoomMode(false); setBulkRoomNumbers(""); setRoomEditorOpen(true);
+    setRoomImages([]); setCurrentRoomImages(getSavedRoomImages(room)); setReplaceRoomGallery(false); setBulkRoomMode(false); setBulkRoomNumbers(""); setBulkRoomQuantity("5"); setBulkRoomStartNumber(room.room_number); setRoomEditorOpen(true);
   };
 
   const saveHero = async () => {
@@ -338,7 +349,7 @@ export default function Admin() {
         <div className="p-5 sm:p-6 border-b flex items-center justify-between"><div><p className="text-[10px] uppercase tracking-[.2em] text-muted-foreground">Inventory management</p><h2 className="font-serif text-2xl font-bold text-primary mt-1">{editingRoom ? `Edit room ${editingRoom.room_number}` : "Add a room"}</h2></div><button onClick={()=>setRoomEditorOpen(false)} className="text-2xl text-muted-foreground px-2" aria-label="Close">×</button></div>
         <form className="p-5 sm:p-6 space-y-4" onSubmit={e=>{e.preventDefault();saveRoomMutation.mutate();}}>
           {!editingRoom && <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={bulkRoomMode} onChange={e=>setBulkRoomMode(e.target.checked)} className="h-4 w-4 accent-primary" /> Add multiple physical rooms under this category</label>}
-          <div className="grid sm:grid-cols-2 gap-4">{bulkRoomMode && !editingRoom ? <label className="sm:col-span-2 space-y-1.5 text-sm font-medium">Room numbers <textarea required value={bulkRoomNumbers} onChange={e=>setBulkRoomNumbers(e.target.value)} placeholder="101, 102, 103, 104…" className="w-full rounded-md border bg-white p-3 min-h-20" /><span className="text-xs text-muted-foreground">Enter unique room numbers separated by commas or new lines. Each number becomes a separate bookable room.</span></label> : <label className="space-y-1.5 text-sm font-medium">Room number<Input required value={draft.room_number} onChange={e=>setDraft({...draft,room_number:e.target.value})} /></label>}
+          <div className="grid sm:grid-cols-2 gap-4">{bulkRoomMode && !editingRoom ? <div className="sm:col-span-2 grid grid-cols-2 gap-3"><label className="space-y-1.5 text-sm font-medium">Number of rooms<Input type="number" min="1" max="100" required value={bulkRoomQuantity} onChange={e=>setBulkRoomQuantity(e.target.value)} /><span className="text-xs text-muted-foreground">How many rooms to add under this category.</span></label><label className="space-y-1.5 text-sm font-medium">Starting room number<Input required value={bulkRoomStartNumber} onChange={e=>setBulkRoomStartNumber(e.target.value)} placeholder="101 or A101" /><span className="text-xs text-muted-foreground">Room numbers are generated in sequence.</span></label><p className="col-span-2 text-xs text-muted-foreground">Example: quantity 5 and starting number 101 creates rooms 101, 102, 103, 104 and 105.</p></div> : <label className="space-y-1.5 text-sm font-medium">Room number<Input required value={draft.room_number} onChange={e=>setDraft({...draft,room_number:e.target.value})} /></label>}
             <label className="space-y-1.5 text-sm font-medium">Room category<select className="w-full h-10 rounded-md border bg-white px-3" value={draft.type} onChange={e=>setDraft({...draft,type:e.target.value})}>{["Standard Room","Deluxe Room","Suite","Family Room","Executive Suite"].map(t=><option key={t}>{t}</option>)}</select></label>
             <label className="space-y-1.5 text-sm font-medium">Floor<Input type="number" min="1" value={draft.floor} onChange={e=>setDraft({...draft,floor:e.target.value})} /></label>
             <label className="space-y-1.5 text-sm font-medium">Maximum guests<Input type="number" min="1" value={draft.capacity} onChange={e=>setDraft({...draft,capacity:e.target.value})} /></label>
