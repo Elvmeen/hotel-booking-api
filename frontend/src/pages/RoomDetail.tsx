@@ -10,7 +10,7 @@ import {
   ChevronLeft, ArrowRight, CheckCircle
 } from "lucide-react";
 
-import { api, Room, getRoomImages, getRoomAmenities } from "@/lib/api";
+import { api, Room, getRoomImages, getRoomAmenities, getSelectedCurrency, setSelectedCurrency, formatHotelPrice } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -81,6 +81,10 @@ export default function RoomDetail() {
   });
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [showPayment, setShowPayment] = useState(false);
+  const { data: currencySettings } = useQuery({ queryKey: ["currency-settings"], queryFn: api.getCurrencySettings });
+  const [displayCurrency, setDisplayCurrency] = useState(getSelectedCurrency());
+  useEffect(() => { const sync = () => setDisplayCurrency(getSelectedCurrency()); window.addEventListener("hotel-currency-change", sync); return () => window.removeEventListener("hotel-currency-change", sync); }, []);
+  useEffect(() => { const enabled = currencySettings?.enabled_currencies || []; if (enabled.length && !enabled.includes(displayCurrency)) { setDisplayCurrency(currencySettings.base_currency); setSelectedCurrency(currencySettings.base_currency); } }, [currencySettings?.enabled_currencies?.join("|")]);
 
   // Keep the guest's choices when authentication redirects away from this page.
   useEffect(() => {
@@ -223,7 +227,7 @@ export default function RoomDetail() {
             </div>
             <div className="ml-auto bg-white/10 backdrop-blur border border-white/20 rounded-xl px-5 py-3 text-right">
               <p className="text-white/70 text-xs uppercase tracking-wider mb-0.5">Per Night</p>
-              <p className="text-3xl font-serif font-bold text-white">${room.price_per_night}</p>
+              <p className="text-3xl font-serif font-bold text-white">{formatHotelPrice(room.price_per_night, displayCurrency, currencySettings?.base_currency || "NGN", currencySettings?.rates || {})}</p>
             </div>
           </div>
         </div>
@@ -364,12 +368,12 @@ export default function RoomDetail() {
                 {totalPrice && (
                   <div className="bg-muted/50 rounded-xl p-4 space-y-2">
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">${room.price_per_night} × {nights} nights</span>
-                      <span className="font-medium">${totalPrice}</span>
+                      <span className="text-muted-foreground">{formatHotelPrice(room.price_per_night, displayCurrency, currencySettings?.base_currency || "NGN", currencySettings?.rates || {})} × {nights} nights</span>
+                      <span className="font-medium">{formatHotelPrice(totalPrice, displayCurrency, currencySettings?.base_currency || "NGN", currencySettings?.rates || {})}</span>
                     </div>
                     <div className="border-t border-border pt-2 flex justify-between font-bold text-primary">
                       <span>Total</span>
-                      <span>${totalPrice}</span>
+                      <span>{formatHotelPrice(totalPrice, displayCurrency, currencySettings?.base_currency || "NGN", currencySettings?.rates || {})}</span>
                     </div>
                   </div>
                 )}
@@ -394,7 +398,7 @@ export default function RoomDetail() {
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Amount to simulate</span>
-                      <strong>${totalPrice || "0.00"}</strong>
+                      <strong>{formatHotelPrice(totalPrice || "0.00", displayCurrency, currencySettings?.base_currency || "NGN", currencySettings?.rates || {})}</strong>
                     </div>
                     <Button className="w-full h-11" onClick={() => bookMutation.mutate('demo_success')} disabled={bookMutation.isPending || !totalPrice}>
                       {bookMutation.isPending ? "Processing demo payment..." : "Simulate successful payment"}
