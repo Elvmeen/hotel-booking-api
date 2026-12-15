@@ -91,13 +91,20 @@ class Room_model extends CI_Model
         }
 
         $image_url = trim((string) ($data['image_url'] ?? ''));
+        $images = $data['images'] ?? [];
+        if (is_string($images)) {
+            $decoded = json_decode($images, true);
+            $images = is_array($decoded) ? $decoded : [];
+        }
+        if (!is_array($images)) $images = [];
+        if (!$images && $image_url !== '') $images = [$image_url];
         $room = [
             'room_type_id' => $type_id,
             'room_number'  => trim((string) ($data['room_number'] ?? '')),
             'floor'        => (int) ($data['floor'] ?? 1),
             'status'       => $this->_normalize_status((string) ($data['status'] ?? 'available')),
             'amenities'    => (string) $amenities,
-            'images'       => json_encode($image_url !== '' ? [$image_url] : []),
+            'images'       => json_encode(array_values(array_filter($images, 'is_string'))),
             'created_at'   => date('Y-m-d H:i:s'),
             'updated_at'   => date('Y-m-d H:i:s'),
         ];
@@ -164,6 +171,16 @@ class Room_model extends CI_Model
         if (array_key_exists('image_url', $data)) {
             $image_url = trim((string) $data['image_url']);
             $update['images'] = json_encode($image_url !== '' ? [$image_url] : []);
+        }
+
+        if (array_key_exists('images', $data)) {
+            $images = $data['images'];
+            if (is_string($images)) {
+                $decoded = json_decode($images, true);
+                $images = is_array($decoded) ? $decoded : [];
+            }
+            if (!is_array($images)) $images = [];
+            $update['images'] = json_encode(array_values(array_filter($images, 'is_string')));
         }
 
         if (empty($update)) {
