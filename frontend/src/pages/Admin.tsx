@@ -142,7 +142,8 @@ export default function Admin() {
 
   const bookingMutation = useMutation({
     mutationFn: ({ id, status }: { id: number; status: Booking["status"] }) => api.updateBooking(id, { status }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["admin-bookings"] }); toast({ title: "Reservation updated" }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["admin-bookings"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-room-availability"] }); toast({ title: "Reservation updated" }); },
     onError: (error: any) => toast({ variant: "destructive", title: "Could not update reservation", description: error.message }),
   });
 
