@@ -13,11 +13,12 @@ class Booking_model extends CI_Model
     {
         $offset = ($page - 1) * $per_page;
 
-        $this->db->select('b.*, b.cancellation_reason AS notes, u.name AS guest_name, u.email AS guest_email, r.room_number, rt.name AS room_type, rt.base_price AS price_per_night');
+        $this->db->select('b.*, b.cancellation_reason AS notes, u.name AS guest_name, u.email AS guest_email, r.room_number, rt.name AS room_type, rt.base_price AS price_per_night, p.payment_status, p.payment_method, p.payment_reference');
         $this->db->from($this->table . ' b');
         $this->db->join('users u',      'u.id = b.user_id',    'left');
         $this->db->join('rooms r',      'r.id = b.room_id',    'left');
         $this->db->join('room_types rt','rt.id = r.room_type_id', 'left');
+        $this->db->join('(SELECT DISTINCT ON (booking_id) booking_id, status AS payment_status, method AS payment_method, transaction_ref AS payment_reference FROM payments ORDER BY booking_id, id DESC) p', 'p.booking_id = b.id', 'left', false);
 
         $this->_apply_filters($filters);
 
@@ -44,6 +45,7 @@ class Booking_model extends CI_Model
             ->join('users u',      'u.id = b.user_id',       'left')
             ->join('rooms r',      'r.id = b.room_id',       'left')
             ->join('room_types rt','rt.id = r.room_type_id', 'left')
+            ->join('(SELECT DISTINCT ON (booking_id) booking_id, status AS payment_status, method AS payment_method, transaction_ref AS payment_reference FROM payments ORDER BY booking_id, id DESC) p', 'p.booking_id = b.id', 'left', false)
             ->where('b.id', $id)
             ->get()
             ->row_array();
@@ -58,6 +60,7 @@ class Booking_model extends CI_Model
             ->from($this->table . ' b')
             ->join('rooms r',      'r.id = b.room_id',       'left')
             ->join('room_types rt','rt.id = r.room_type_id', 'left')
+            ->join('(SELECT DISTINCT ON (booking_id) booking_id, status AS payment_status, method AS payment_method, transaction_ref AS payment_reference FROM payments ORDER BY booking_id, id DESC) p', 'p.booking_id = b.id', 'left', false)
             ->where('b.user_id', $user_id)
             ->order_by('b.created_at', 'DESC')
             ->limit($per_page, $offset)
