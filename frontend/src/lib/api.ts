@@ -1,5 +1,6 @@
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 export const SUPABASE_URL = 'https://gjvrebzljhwaheydcbol.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_tiurMWktAz6Qozlc2IRz2Q_UKKzQfR2';
 
 const TOKEN_KEY = 'hotel_token';
 
@@ -111,7 +112,7 @@ export const api = {
     if (roomId) form.append('room_id', String(roomId));
     const res = await fetch(`${SUPABASE_URL}/functions/v1/upload-hotel-media`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_PUBLISHABLE_KEY },
       body: form,
     });
     const json = await res.json();
