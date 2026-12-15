@@ -116,6 +116,7 @@ export default function RoomDetail() {
 
   const bookMutation = useMutation({
     mutationFn: async (paymentMode: 'demo_success' | 'demo_fail') => {
+      if (room && parseInt(guests, 10) > Number(room.capacity)) throw new Error(`This room accommodates up to ${room.capacity} guests. Please choose a room with higher capacity.`);
       // If an administrator books from the guest site, downgrade this session first.
       if (user?.role === 'admin' && user.portal !== 'customer') {
         const session = await api.startCustomerSession();
@@ -193,7 +194,7 @@ export default function RoomDetail() {
   const galleryImages = getRoomImages(room);
   const heroPhoto = selectedImage || galleryImages[0];
   const amenities = getRoomAmenities(room.amenities);
-  const maxGuests = Array.from({ length: room.capacity }, (_, i) => i + 1);
+  const maxGuests = [1, 2, 3, 4, 5];
 
   return (
     <div className="min-h-screen">
@@ -341,7 +342,7 @@ export default function RoomDetail() {
                     </SelectTrigger>
                     <SelectContent>
                       {maxGuests.map(n => (
-                        <SelectItem key={n} value={String(n)}>{n} {n === 1 ? 'Guest' : 'Guests'}</SelectItem>
+                        <SelectItem key={n} value={String(n)}>{n === 5 ? '5+ Guests' : `${n} ${n === 1 ? 'Guest' : 'Guests'}`}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
