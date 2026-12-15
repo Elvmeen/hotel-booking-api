@@ -85,6 +85,23 @@ class Auth extends Base_api
     }
 
 
+    /**
+     * POST /api/auth/customer-session
+     * Downgrade an authenticated administrator session for customer booking.
+     */
+    public function customer_session(): void
+    {
+        $this->require_admin();
+        $user = $this->auth_user;
+        unset($user['admin_permissions'], $user['password']);
+        $user['portal'] = 'customer';
+
+        $this->respond_success([
+            'token' => $this->_issue_token($user, 'customer'),
+            'user'  => $user,
+        ], 'Customer session started');
+    }
+
     // POST /api/auth/forgot-password
     // Always return the same response so callers cannot discover registered emails.
     public function forgot_password(): void { $this->_forgot_password(false); }
