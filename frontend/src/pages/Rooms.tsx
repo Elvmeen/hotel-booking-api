@@ -27,21 +27,36 @@ export default function Rooms() {
   const [typeFilter, setTypeFilter] = useState("all");
   const [capacityFilter, setCapacityFilter] = useState(initialCapacity);
   const [priceRange, setPriceRange] = useState([1000]); // Max price
+  const [checkIn, setCheckIn] = useState(searchParams.get("check_in") || "");
+  const [checkOut, setCheckOut] = useState(searchParams.get("check_out") || "");
 
-  const { data: rooms, isLoading } = useQuery({
+  const { data: rooms, isLoading: roomsLoading } = useQuery({
     queryKey: ["rooms"],
     queryFn: () => api.getRooms(),
   });
+  const validDates = Boolean(checkIn && checkOut && checkOut > checkIn);
+  const { data: availableRooms, isLoading: availabilityLoading, isError: availabilityError } = useQuery({
+    queryKey: ["public-room-availability", checkIn, checkOut],
+    queryFn: () => api.getAvailableRooms(checkIn, checkOut),
+    enabled: validDates,
+  });
+  const isLoading = roomsLoading || (validDates && availabilityLoading);
+  const sourceRooms = validDates ? (availableRooms || []) : (rooms || []);
 
   const filteredRooms = useMemo(() => {
-    if (!rooms) return [];
-    return rooms.filter((room: any) => {
+    if (!sourceRooms) return [];
+    return sourceRooms.filter((room: any) => {
       const matchType = typeFilter === "all" || room.type === typeFilter;
       const matchCapacity = capacityFilter === "all" || room.capacity >= parseInt(capacityFilter);
       const matchPrice = parseFloat(room.price_per_night) <= priceRange[0];
       return matchType && matchCapacity && matchPrice;
     });
-  }, [rooms, typeFilter, capacityFilter, priceRange]);
+  }, [sourceRooms, typeFilter, capacityFilter, priceRange]);
+
+  const availabilityByType = useMemo(() => sourceRooms.reduce((acc: Record<string, number>, room: any) => {
+    acc[room.type] = (acc[room.type] || 0) + 1;
+    return acc;
+  }, {}), [sourceRooms]);
 
   return (
     <div className="container mx-auto px-4 py-12">
@@ -62,6 +77,16 @@ export default function Rooms() {
             </div>
 
             <div className="space-y-6">
+              <div className="space-y-3">
+                <label className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Check availability</label>
+                <label className="block text-xs text-muted-foreground">Check-in</label>
+                <input type="date" value={checkIn} onChange={e=>setCheckIn(e.target.value)} className="w-full h-10 rounded-md border bg-background px-3 text-sm" />
+                <label className="block text-xs text-muted-foreground">Check-out</label>
+                <input type="date" min={checkIn || undefined} value={checkOut} onChange={e=>setCheckOut(e.target.value)} className="w-full h-10 rounded-md border bg-background px-3 text-sm" />
+                {(checkIn || checkOut) && <Button variant="ghost" size="sm" className="px-0" onClick={()=>{setCheckIn("");setCheckOut("");}}>Clear dates</Button>}
+                {checkIn && checkOut && checkOut <= checkIn && <p className="text-xs text-destructive">Check-out must be after check-in.</p>}
+                {validDates && availabilityError && <p className="text-xs text-destructive">Could not check availability. Please try again.</p>}
+              </div>
               <div className="space-y-3">
                 <label className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Room Type</label>
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
@@ -118,6 +143,8 @@ export default function Rooms() {
                   setTypeFilter("all");
                   setCapacityFilter("all");
                   setPriceRange([1000]);
+                  setCheckIn("");
+                  setCheckOut("");
                 }}
               >
                 Reset Filters
@@ -129,9 +156,12 @@ export default function Rooms() {
         {/* Room Grid */}
         <div className="flex-1">
           <div className="mb-6 flex justify-between items-center">
-            <h2 className="text-xl font-medium">
-              {isLoading ? "Loading..." : `${filteredRooms.length} Rooms Available`}
-            </h2>
+            <div>
+              <h2 className="text-xl font-medium">
+                {isLoading ? "Checking availability..." : `${filteredRooms.length} ${validDates ? "Rooms available for your dates" : "Rooms in our inventory"}`}
+              </h2>
+              {validDates && !availabilityError && <div className="mt-2 flex flex-wrap gap-2">{Object.entries(availabilityByType).map(([type,count])=><span key={type} className="rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">{type}: <strong className="text-primary">{count} available</strong></span>)}</div>}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
