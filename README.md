@@ -17,7 +17,7 @@ A hotel booking application with a React guest-facing website, a CodeIgniter RES
 - **Backend:** PHP 8.1, Apache, CodeIgniter 3
 - **Database:** Supabase PostgreSQL through the IPv4 session pooler
 - **Frontend:** React 19, TypeScript, Vite 7
-- **Authentication:** JWT for API requests; CodeIgniter sessions for the PHP admin area
+- **Authentication:** Separate customer-portal and administrator-portal JWT sessions
 
 The frontend and API use the same production hostname. The Vite client leaves `VITE_API_URL` empty by default and sends API requests to `/api/*` on the current host.
 
