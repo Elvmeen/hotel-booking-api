@@ -10,7 +10,7 @@ import {
   ChevronLeft, ArrowRight, CheckCircle
 } from "lucide-react";
 
-import { api, Room } from "@/lib/api";
+import { api, Room, getRoomImage, getRoomAmenities } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -143,7 +143,7 @@ export default function RoomDetail() {
   if (!room) return null;
 
   const gradient = roomGradients[room.type] || 'from-stone-700 to-stone-500';
-  const amenities = room.amenities ? room.amenities.split(',') : [];
+  const amenities = getRoomAmenities(room.amenities);
   const maxGuests = Array.from({ length: room.capacity }, (_, i) => i + 1);
 
   return (
@@ -152,7 +152,8 @@ export default function RoomDetail() {
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        className={`h-72 md:h-96 bg-gradient-to-br ${gradient} relative`}
+        className={`h-72 md:h-96 bg-gradient-to-br ${gradient} relative bg-cover bg-center`}
+        style={{ backgroundImage: `linear-gradient(rgba(0,0,0,0.20), rgba(0,0,0,0.35)), url("${getRoomImage(room)}")` }}
       >
         <div className="absolute inset-0 bg-black/20" />
         <div className="container mx-auto px-4 h-full flex flex-col justify-end pb-8 relative z-10">
