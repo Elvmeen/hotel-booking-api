@@ -1,13 +1,28 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Menu, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { api, getSelectedCurrency, setSelectedCurrency } from "@/lib/api";
 
 export function Layout({ children }: { children: ReactNode }) {
   const { user, isAuthenticated, logout } = useAuth();
   const [location, setLocation] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { data: currencySettings } = useQuery({ queryKey: ["currency-settings"], queryFn: api.getCurrencySettings });
+  const [currency, setCurrency] = useState(getSelectedCurrency());
+  useEffect(() => {
+    const sync = () => setCurrency(getSelectedCurrency());
+    window.addEventListener("hotel-currency-change", sync);
+    return () => window.removeEventListener("hotel-currency-change", sync);
+  }, []);
+  useEffect(() => {
+    const enabled = currencySettings?.enabled_currencies || [];
+    if (enabled.length && !enabled.includes(currency)) { setCurrency(currencySettings.base_currency); setSelectedCurrency(currencySettings.base_currency); }
+  }, [currencySettings?.enabled_currencies?.join("|")]);
+  const currencySelector = currencySettings?.enabled_currencies?.length ? <Select value={currency} onValueChange={value => { setCurrency(value); setSelectedCurrency(value); }}><SelectTrigger className="h-9 w-[104px] text-xs" aria-label="Display currency"><SelectValue /></SelectTrigger><SelectContent>{currencySettings.enabled_currencies.map(code => <SelectItem key={code} value={code}>{code}</SelectItem>)}</SelectContent></Select> : null;
 
   const handleLogout = async () => {
     await logout();
@@ -22,7 +37,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <span className="font-serif text-2xl font-bold tracking-tight text-primary">Grand Palais</span>
           </Link>
           
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="hidden md:flex items-center gap-5">
+            {currencySelector}
             <Link href="/rooms" className="text-sm font-medium hover:text-accent transition-colors" data-testid="nav-rooms">
               Rooms & Suites
             </Link>
@@ -62,6 +78,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
         <div className={mobileMenuOpen ? "md:hidden border-t border-border/60 bg-background px-4 py-4" : "hidden"}>
           <nav className="container mx-auto flex flex-col gap-1">
+            {currencySelector && <div className="px-3 py-2 flex items-center justify-between"><span className="text-sm text-muted-foreground">Display currency</span>{currencySelector}</div>}
             <Link href="/rooms" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-muted">Rooms &amp; Suites</Link>
             {isAuthenticated ? <>
               <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-muted">My Bookings</Link>
