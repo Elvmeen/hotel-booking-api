@@ -52,7 +52,7 @@ class Users extends Base_api
         if ($name === '' || strlen($name) > 100) $errors['name'] = 'Enter a name of 1 to 100 characters.';
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Enter a valid email address.';
         elseif ($this->User_model->email_exists($email)) $errors['email'] = 'An account already uses this email address.';
-        if (strlen($password) < 12) $errors['password'] = 'Use a password with at least 12 characters.';
+        if (strlen($password) < 12 || strlen($password) > 72) $errors['password'] = 'Use a password between 12 and 72 characters.';
         $permissions = $data['admin_permissions'] ?? [];
         $allowed = ['bookings.view', 'bookings.manage', 'rooms.manage', 'users.view', 'users.manage', 'site.manage'];
         if (!is_array($permissions)) $errors['admin_permissions'] = 'Select valid administrator permissions.';
