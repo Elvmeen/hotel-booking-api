@@ -82,7 +82,7 @@ Configure these for **Production** and **Preview**:
 | `JWT_SECRET` | Recommended | Private JWT signing secret |
 | `ENCRYPTION_KEY` | Recommended | CodeIgniter encryption key |
 
-The Vercel project already has private values for `JWT_SECRET` and `ENCRYPTION_KEY`. Add `DB_PASS` from the existing Render service's environment settings. Do not commit database passwords or secret keys to Git.
+The Vercel project already has private values for `JWT_SECRET` and `ENCRYPTION_KEY`. Set `DB_PASS` to the database password from the Supabase project settings. Do not commit database passwords or secret keys to Git.
 
 [Open the Vercel environment-variable settings](https://vercel.com/aminu-muhammads-projects-4923e5d5/grandpalais/settings/environment-variables).
 
