@@ -12,6 +12,8 @@ import Register from "@/pages/Register";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
 import Dashboard from "@/pages/Dashboard";
+import Profile from "@/pages/Profile";
+import Contact from "@/pages/Contact";
 import Admin from "@/pages/Admin";
 import AdminLogin from "@/pages/AdminLogin";
 import AdminForgotPassword from "@/pages/AdminForgotPassword";
@@ -38,6 +40,8 @@ function Router() {
             <Route path="/forgot-password" component={() => <ForgotPassword />} />
             <Route path="/reset-password" component={() => <ResetPassword />} />
             <Route path="/dashboard" component={Dashboard} />
+            <Route path="/profile" component={Profile} />
+            <Route path="/contact" component={Contact} />
             <Route component={NotFound} />
           </Switch>
         </Layout>
