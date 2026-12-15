@@ -20,7 +20,7 @@ class Users extends Base_api
     // GET /api/users
     public function index(): void
     {
-        $this->require_admin();
+        $this->require_permission('users.view');
 
         $page     = max(1, (int) ($this->input->get('page') ?? 1));
         $per_page = min(100, max(1, (int) ($this->input->get('per_page') ?? 15)));
@@ -38,6 +38,45 @@ class Users extends Base_api
                 'last_page' => (int) ceil($total / $per_page),
             ],
         ]);
+    }
+
+    // POST /api/users - create an administrator with scoped permissions
+    public function create(): void
+    {
+        $this->require_permission('users.manage');
+        $data = $this->get_json_body();
+        $errors = [];
+        $name = trim((string) ($data['name'] ?? ''));
+        $email = strtolower(trim((string) ($data['email'] ?? '')));
+        $password = (string) ($data['password'] ?? '');
+        if ($name === '' || strlen($name) > 100) $errors['name'] = 'Enter a name of 1 to 100 characters.';
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email'] = 'Enter a valid email address.';
+        elseif ($this->User_model->email_exists($email)) $errors['email'] = 'An account already uses this email address.';
+        if (strlen($password) < 12) $errors['password'] = 'Use a password with at least 12 characters.';
+        $permissions = $data['admin_permissions'] ?? [];
+        $allowed = ['bookings.view', 'bookings.manage', 'rooms.manage', 'users.view', 'users.manage', 'site.manage'];
+        if (!is_array($permissions)) $errors['admin_permissions'] = 'Select valid administrator permissions.';
+        else {
+            $clean = [];
+            foreach ($allowed as $key) {
+                if (!empty($permissions[$key])) $clean[$key] = true;
+            }
+            $permissions = $clean;
+            if (!$permissions) $errors['admin_permissions'] = 'Select at least one permission.';
+            elseif (!$this->actor_can_grant_permissions($permissions)) $this->respond_forbidden('You cannot grant permissions that your own account does not have.');
+        }
+        if ($errors) $this->respond_validation_error($errors);
+
+        $id = $this->User_model->create([
+            'name' => $name,
+            'email' => $email,
+            'password' => $password,
+            'role' => 'admin',
+            'status' => 'active',
+            'admin_permissions' => json_encode($permissions),
+        ]);
+        if ($id < 1) $this->respond_error('Administrator account could not be created.', 500);
+        $this->respond_created($this->User_model->find($id), 'Administrator account created.');
     }
 
     // GET /api/users/{id}
@@ -107,10 +146,34 @@ class Users extends Base_api
             }
         }
 
-        // Admin-only fields
-        if ($this->auth_user['role'] === 'admin') {
-            if (isset($data['role'])   && in_array($data['role'],   ['admin', 'customer'], true))   $update['role']   = $data['role'];
-            if (isset($data['status']) && in_array($data['status'], ['active', 'suspended'], true)) $update['status'] = $data['status'];
+        // Privileged account changes require the user-management permission.
+        $hasAdminChanges = isset($data['role']) || isset($data['status']) || isset($data['admin_permissions']);
+        if ($hasAdminChanges) {
+            $this->require_permission('users.manage');
+            if ($id === (int) $this->auth_user['id']) $this->respond_error('You cannot change your own administrator role, permissions, or status.', 403);
+            if (isset($data['role'])) {
+                if (!in_array($data['role'], ['admin', 'customer'], true)) $errors['role'] = 'Invalid account role.';
+                else {
+                    $update['role'] = $data['role'];
+                    if ($data['role'] === 'customer') $update['admin_permissions'] = '{}';
+                }
+            }
+            if (isset($data['status'])) {
+                if (!in_array($data['status'], ['active', 'suspended'], true)) $errors['status'] = 'Invalid account status.';
+                else $update['status'] = $data['status'];
+            }
+            if (isset($data['admin_permissions'])) {
+                if (($data['role'] ?? $user['role']) !== 'admin') $errors['admin_permissions'] = 'Permissions can only be assigned to administrator accounts.';
+                elseif (!is_array($data['admin_permissions'])) $errors['admin_permissions'] = 'Invalid permissions.';
+                else {
+                    $allowed = ['bookings.view', 'bookings.manage', 'rooms.manage', 'users.view', 'users.manage', 'site.manage'];
+                    $clean = [];
+                    foreach ($allowed as $key) if (!empty($data['admin_permissions'][$key])) $clean[$key] = true;
+                    if (!$clean) $errors['admin_permissions'] = 'Select at least one permission.';
+                    elseif (!$this->actor_can_grant_permissions($clean)) $this->respond_forbidden('You cannot grant permissions that your own account does not have.');
+                    else $update['admin_permissions'] = json_encode($clean);
+                }
+            }
         }
 
         if ($errors) {
@@ -128,7 +191,7 @@ class Users extends Base_api
     // DELETE /api/users/{id}
     public function delete(int $id): void
     {
-        $this->require_admin();
+        $this->require_permission('users.manage');
 
         if ($id === (int) $this->auth_user['id']) {
             $this->respond_error('You cannot delete your own account');
