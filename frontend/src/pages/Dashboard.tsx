@@ -43,7 +43,9 @@ function StatusBadge({ status }: { status: Booking['status'] }) {
   );
 }
 
-function BookingCard({ booking, onCancel }: { booking: Booking; onCancel: (id: number) => void }) {
+function BookingCard({ booking, onCancel, onExtend }: { booking: Booking; onCancel: (id: number) => void; onExtend: (id: number, checkOut: string) => void }) {
+  const [extensionOpen, setExtensionOpen] = useState(false);
+  const [newCheckout, setNewCheckout] = useState(booking.check_out);
   const roomGradients: Record<string, string> = {
     presidential: 'from-slate-800 to-slate-600',
     deluxe: 'from-amber-800 to-amber-600',
@@ -115,6 +117,25 @@ function BookingCard({ booking, onCancel }: { booking: Booking; onCancel: (id: n
               </p>
             )}
 
+            {['confirmed', 'checked_in'].includes(booking.status) && (
+              <div className="mt-3">
+                {!extensionOpen ? (
+                  <Button variant="outline" size="sm" onClick={() => setExtensionOpen(true)}>Extend stay</Button>
+                ) : (
+                  <div className="rounded-lg border border-border p-3 space-y-2">
+                    <p className="text-sm font-medium">Request more nights</p>
+                    <label className="block text-xs text-muted-foreground">New check-out date
+                      <input type="date" min={booking.check_out} value={newCheckout} onChange={e => setNewCheckout(e.target.value)} className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground" />
+                    </label>
+                    <p className="text-xs text-muted-foreground">The system checks room availability and simulates payment for the extra nights. No real money is collected.</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" onClick={() => onExtend(booking.id, newCheckout)} disabled={!newCheckout || newCheckout <= booking.check_out}>Pay demo amount & extend</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setExtensionOpen(false)}>Cancel</Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
             {booking.status === 'pending' && (
               <div className="flex justify-end">
                 <AlertDialog>
@@ -178,6 +199,15 @@ export default function Dashboard() {
     onError: (err: any) => {
       toast({ variant: "destructive", title: "Could not cancel", description: err.message });
     },
+  });
+
+  const extendMutation = useMutation({
+    mutationFn: ({ id, checkOut }: { id: number; checkOut: string }) => api.updateBooking(id, { check_out: checkOut, payment_mode: 'demo_success' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
+      toast({ title: "Stay extended", description: "Your room extension and demo payment were recorded. A receipt was emailed if email delivery is configured." });
+    },
+    onError: (err: any) => toast({ variant: "destructive", title: "Could not extend stay", description: err.message }),
   });
 
   const pendingCount = bookings?.filter(b => b.status === 'pending').length || 0;
