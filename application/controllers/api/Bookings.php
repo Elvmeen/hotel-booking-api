@@ -401,6 +401,16 @@ class Bookings extends Base_api
                 . '<p style="color:#9a3412"><strong>TEST ONLY:</strong> No real money was collected.</p>';
         }
 
+        $qrBlock = '';
+        if (in_array($event, ['receipt', 'confirmed'], true) && !empty($booking['booking_reference'])) {
+            $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . rawurlencode((string)$booking['booking_reference']);
+            $safeQrUrl = htmlspecialchars($qrUrl, ENT_QUOTES, 'UTF-8');
+            $qrBlock = '<div style="margin:24px 0;padding:16px;background:#f7f8fa;border-radius:10px;text-align:center">'
+                . '<p style="font-weight:bold;margin:0 0 10px">Scan booking reference at reception</p>'
+                . '<img src="' . $safeQrUrl . '" width="180" height="180" alt="Booking reference QR code" style="display:block;margin:auto;width:180px;height:180px" />'
+                . '<p style="font-size:12px;color:#667085;margin:10px 0 0">The QR code contains your booking reference only.</p></div>';
+        }
+
         $html = '<div style="font-family:Arial,sans-serif;color:#172033;max-width:600px;margin:auto;padding:28px">'
             . '<h2>' . ($headings[$event] ?? 'Grand Palais booking update') . '</h2>'
             . '<p>Hello ' . $name . ',</p><p>' . ($messages[$event] ?? '') . '</p>'
@@ -409,7 +419,7 @@ class Bookings extends Base_api
             . '<p><strong>Check-in:</strong> ' . $checkIn . '</p>'
             . '<p><strong>Check-out:</strong> ' . $checkOut . '</p>'
             . '<p><strong>Booking total:</strong> ' . $currency . ' ' . $amount . '</p>'
-            . $extra . '<p>Grand Palais Hotel</p></div>';
+            . $qrBlock . $extra . '<p>Grand Palais Hotel</p></div>';
 
         return $this->_send_resend_email(
             (string) $booking['guest_email'],
