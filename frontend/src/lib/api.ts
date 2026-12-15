@@ -35,7 +35,7 @@ export interface Room {
 }
 export interface User {
   id: number; name: string; email: string; phone: string | null; role: string;
-  status: string; created_at: string; updated_at: string; admin_permissions?: string | Record<string, boolean>;
+  status: string; created_at: string; updated_at: string; portal?: 'admin' | 'customer'; admin_permissions?: string | Record<string, boolean>;
 }
 export interface ManagedUser extends User {}
 
@@ -127,9 +127,9 @@ export const api = {
     if (!res.ok) throw new Error(json.error || 'Image upload failed.');
     return json as { url: string; path: string };
   },
-  login: async (email: string, password: string): Promise<{ token: string; user: User }> => {
+  login: async (email: string, password: string, portal: 'admin' | 'customer' = 'customer'): Promise<{ token: string; user: User }> => {
     const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, portal }),
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.message || 'Login failed');
