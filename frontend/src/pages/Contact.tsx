@@ -17,7 +17,7 @@ export default function Contact() {
     </div>
     <div className="grid gap-5 md:grid-cols-3">
       <Card className="border-border/60"><CardHeader><Mail className="h-6 w-6 text-primary" /><CardTitle className="font-serif text-lg">Email</CardTitle></CardHeader><CardContent>{isLoading ? "Loading..." : email ? <a className="break-all text-primary hover:underline" href={`mailto:${email}`}>{email}</a> : <span className="text-sm text-muted-foreground">Email contact details will be added soon.</span>}</CardContent></Card>
-      <Card className="border-border/60"><CardHeader><Phone className="h-6 w-6 text-primary" /><CardTitle className="font-serif text-lg">Phone</CardTitle></CardHeader><CardContent>{isLoading ? "Loading..." : phone ? <a className="text-primary hover:underline" href={`tel:${phone.replace(/[^+\\d]/g, "")}`}>{phone}</a> : <span className="text-sm text-muted-foreground">Phone contact details will be added soon.</span>}</CardContent></Card>
+      <Card className="border-border/60"><CardHeader><Phone className="h-6 w-6 text-primary" /><CardTitle className="font-serif text-lg">Phone</CardTitle></CardHeader><CardContent>{isLoading ? "Loading..." : phone ? <a className="text-primary hover:underline" href={`tel:${phone.replace(/[^+\d]/, "")}`}>{phone}</a> : <span className="text-sm text-muted-foreground">Phone contact details will be added soon.</span>}</CardContent></Card>
       <Card className="border-border/60"><CardHeader><MapPin className="h-6 w-6 text-primary" /><CardTitle className="font-serif text-lg">Address</CardTitle></CardHeader><CardContent>{isLoading ? "Loading..." : address || <span className="text-sm text-muted-foreground">Hotel address will be added soon.</span>}</CardContent></Card>
     </div>
   </div>;
