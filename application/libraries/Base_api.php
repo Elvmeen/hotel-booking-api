@@ -119,6 +119,9 @@ class Base_api extends CI_Controller
         if (!$user) {
             $this->respond_unauthorized('User not found');
         }
+        if (($user['status'] ?? 'active') !== 'active') {
+            $this->respond_unauthorized('This account is suspended.');
+        }
 
         $this->auth_user = $user;
     }
@@ -162,6 +165,26 @@ class Base_api extends CI_Controller
         if (!empty($current['full_access'])) return true;
         foreach ($requested as $key => $enabled) {
             if ($enabled && empty($current[$key])) return false;
+        }
+        return true;
+    }
+
+    protected function actor_can_manage_admin(array $target): bool
+    {
+        $actor = $this->auth_user['admin_permissions'] ?? [];
+        $targetPermissions = $target['admin_permissions'] ?? [];
+        if (is_string($actor)) {
+            $decoded = json_decode($actor, true);
+            $actor = is_array($decoded) ? $decoded : [];
+        }
+        if (is_string($targetPermissions)) {
+            $decoded = json_decode($targetPermissions, true);
+            $targetPermissions = is_array($decoded) ? $decoded : [];
+        }
+        if (!empty($actor['full_access'])) return true;
+        if (!empty($targetPermissions['full_access'])) return false;
+        foreach ($targetPermissions as $key => $enabled) {
+            if ($enabled && empty($actor[$key])) return false;
         }
         return true;
     }
