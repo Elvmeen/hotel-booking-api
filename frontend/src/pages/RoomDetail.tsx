@@ -84,7 +84,7 @@ export default function RoomDetail() {
   const { data: currencySettings } = useQuery({ queryKey: ["currency-settings"], queryFn: api.getCurrencySettings });
   const [displayCurrency, setDisplayCurrency] = useState(getSelectedCurrency());
   useEffect(() => { const sync = () => setDisplayCurrency(getSelectedCurrency()); window.addEventListener("hotel-currency-change", sync); return () => window.removeEventListener("hotel-currency-change", sync); }, []);
-  useEffect(() => { const enabled = currencySettings?.enabled_currencies || []; if (enabled.length && !enabled.includes(displayCurrency)) { setDisplayCurrency(currencySettings.base_currency); setSelectedCurrency(currencySettings.base_currency); } }, [currencySettings?.enabled_currencies?.join("|")]);
+  useEffect(() => { const enabled = currencySettings?.enabled_currencies || []; if (currencySettings && enabled.length && !enabled.includes(displayCurrency)) { setDisplayCurrency(currencySettings.base_currency); setSelectedCurrency(currencySettings.base_currency); } }, [currencySettings?.enabled_currencies?.join("|")]);
 
   // Keep the guest's choices when authentication redirects away from this page.
   useEffect(() => {
