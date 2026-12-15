@@ -33,7 +33,7 @@ function Router() {
             <Route path="/" component={Home} />
             <Route path="/rooms" component={Rooms} />
             <Route path="/rooms/:id" component={RoomDetail} />
-            <Route path="/login" component={Login} />
+            <Route path="/login" component={() => <Login />} />
             <Route path="/register" component={Register} />
             <Route path="/forgot-password" component={() => <ForgotPassword />} />
             <Route path="/reset-password" component={() => <ResetPassword />} />
