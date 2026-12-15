@@ -7,7 +7,7 @@ class User_model extends CI_Model
     public function all(int $page = 1, int $per_page = 15, string $search = ''): array
     {
         $offset = ($page - 1) * $per_page;
-        $this->db->select('id, name, email, phone, role, status, created_at, updated_at');
+        $this->db->select('id, name, email, phone, role, status, admin_permissions, created_at, updated_at');
         $this->db->from($this->table);
         if ($search !== '') {
             $this->db->group_start();
