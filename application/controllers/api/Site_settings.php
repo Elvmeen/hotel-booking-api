@@ -24,7 +24,7 @@ class Site_settings extends Base_api
     {
         $this->require_permission('site.manage');
         $data = $this->get_json_body();
-        $allowed = ['home_hero_image', 'home_hero_images', 'admin_email_notifications', 'admin_notification_email', 'availability_mode', 'public_contact_email', 'public_contact_phone', 'public_contact_address'];
+        $allowed = ['home_hero_image', 'home_hero_images', 'admin_email_notifications', 'admin_notification_email', 'availability_mode', 'public_contact_email', 'public_contact_phone', 'public_contact_address', 'public_contact_latitude', 'public_contact_longitude'];
         $updated = [];
         foreach ($allowed as $key) {
             if (!array_key_exists($key, $data)) continue;
@@ -46,6 +46,10 @@ class Site_settings extends Base_api
                 if (strlen($value) > 40) $this->respond_validation_error([$key => 'Phone number must not exceed 40 characters.']);
             } elseif ($key === 'public_contact_address') {
                 if (strlen($value) > 250) $this->respond_validation_error([$key => 'Address must not exceed 250 characters.']);
+            } elseif ($key === 'public_contact_latitude') {
+                if ($value !== '' && (!is_numeric($value) || (float) $value < -90 || (float) $value > 90)) $this->respond_validation_error([$key => 'Latitude must be between -90 and 90.']);
+            } elseif ($key === 'public_contact_longitude') {
+                if ($value !== '' && (!is_numeric($value) || (float) $value < -180 || (float) $value > 180)) $this->respond_validation_error([$key => 'Longitude must be between -180 and 180.']);
             }
             $this->db->query(
                 'INSERT INTO site_settings (setting_key, setting_value, updated_at) VALUES (?, ?, NOW())
