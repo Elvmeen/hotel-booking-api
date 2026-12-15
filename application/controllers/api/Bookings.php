@@ -321,6 +321,14 @@ class Bookings extends Base_api
 
         if (!$customerPortal && $this->auth_user['role'] === 'admin') {
             $this->require_permission('bookings.manage');
+            if (isset($data['room_id'])) {
+                $targetRoom = $this->Room_model->find((int)$data['room_id']);
+                if (!$targetRoom || !in_array($targetRoom['status'], ['available', 'active'], true)) $this->respond_error('Choose an active room.', 422);
+                if ((int)$targetRoom['capacity'] < (int)$booking['guests']) $this->respond_error('The selected room does not have enough guest capacity.', 422);
+                if (!$this->Booking_model->is_room_available((int)$data['room_id'], (string)$booking['check_in'], (string)$booking['check_out'], $id)) $this->respond_error('The selected room is already allocated for these dates.', 409);
+                $update['room_id'] = (int)$data['room_id'];
+                $update['allocation_status'] = 'assigned';
+            }
             if (isset($data['special_requests'])) $update['special_requests'] = $data['special_requests'];
             if (isset($data['notes']))            $update['notes'] = $data['notes'];
         }
