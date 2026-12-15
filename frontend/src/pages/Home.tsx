@@ -31,7 +31,7 @@ export default function Home() {
   }, []);
   useEffect(() => {
     const enabled = currencySettings?.enabled_currencies || [];
-    if (enabled.length && !enabled.includes(displayCurrency)) { setDisplayCurrency(currencySettings.base_currency); setSelectedCurrency(currencySettings.base_currency); }
+    if (currencySettings && enabled.length && !enabled.includes(displayCurrency)) { setDisplayCurrency(currencySettings.base_currency); setSelectedCurrency(currencySettings.base_currency); }
   }, [currencySettings?.enabled_currencies?.join("|")]);
   const heroImages = (() => {
     try { const parsed = JSON.parse(siteSettings?.home_hero_images || "[]"); if (Array.isArray(parsed) && parsed.length) return parsed.filter((value: unknown) => typeof value === "string"); } catch { /* Legacy single-image setting. */ }
