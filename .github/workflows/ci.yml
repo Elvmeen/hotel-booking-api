@@ -1,0 +1,29 @@
+name: Hotel booking CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm install --no-audit --no-fund
+      - name: Type-check and build frontend
+        working-directory: frontend
+        run: npm run build
+      - name: Check PHP syntax
+        run: |
+          php -l application/controllers/api/Site_settings.php
+          php -l application/controllers/api/Rooms.php
+          php -l application/models/Room_model.php
