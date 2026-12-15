@@ -265,7 +265,8 @@ export const api = {
   getAvailableRooms: async (checkIn: string, checkOut: string, type = ''): Promise<Room[]> => {
     const params = new URLSearchParams({ check_in: checkIn, check_out: checkOut });
     if (type) params.set('type', type);
-    const data = await readJson<{ rooms: Room[] }>(await fetch(`${API_BASE_URL}/api/rooms/available?${params.toString()}`));
+    const request = getActivePortal() === 'admin' ? authFetch(`/api/rooms/available?${params.toString()}`) : fetch(`${API_BASE_URL}/api/rooms/available?${params.toString()}`);
+    const data = await readJson<{ rooms: Room[] }>(await request);
     return data.rooms || [];
   },
   getMyBookings: async (): Promise<Booking[]> => {
