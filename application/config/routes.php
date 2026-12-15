@@ -53,6 +53,7 @@ $route['api/bookings/checkout']['POST'] = 'api/bookings/checkout';
 $route['api/cron/checkout-reminders']['GET'] = 'api/bookings/checkout_reminders';
 $route['api/bookings/(:num)']['PUT']    = 'api/bookings/update/$1';
 $route['api/bookings/(:num)']['PATCH']  = 'api/bookings/update/$1';
+$route['api/bookings/(:num)/offer']['POST'] = 'api/bookings/offer/$1';
 $route['api/bookings/(:num)']['DELETE'] = 'api/bookings/delete/$1';
 
 /* -------------------------------------------------------
