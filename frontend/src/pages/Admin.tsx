@@ -79,12 +79,14 @@ export default function Admin() {
   const [roomImages, setRoomImages] = useState<File[]>([]);
   const [currentRoomImages, setCurrentRoomImages] = useState<string[]>([]);
   const [replaceRoomGallery, setReplaceRoomGallery] = useState(false);
-  const [heroImage, setHeroImage] = useState<File | null>(null);
+  const [heroImages, setHeroImages] = useState<File[]>([]);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [notificationEmail, setNotificationEmail] = useState("");
   const [savingHero, setSavingHero] = useState(false);
 
   const bookingsQuery = useQuery({ queryKey: ["admin-bookings"], queryFn: api.getMyBookings, enabled: isAuthenticated });
   const roomsQuery = useQuery({ queryKey: ["admin-rooms"], queryFn: () => api.getRooms({ per_page: "100" }), enabled: isAuthenticated });
-  const settingsQuery = useQuery({ queryKey: ["site-settings"], queryFn: api.getSiteSettings, enabled: isAuthenticated });
+  const settingsQuery = useQuery({ queryKey: ["site-settings"], queryFn: api.getAdminSiteSettings, enabled: isAuthenticated });
   const usersQuery = useQuery({ queryKey: ["admin-users"], queryFn: () => api.getUsers(), enabled: isAuthenticated });
   const availabilityQuery = useQuery({ queryKey: ["admin-room-availability", inventoryCheckIn, inventoryCheckOut], queryFn: () => api.getAvailableRooms(inventoryCheckIn, inventoryCheckOut), enabled: isAuthenticated && Boolean(inventoryCheckIn && inventoryCheckOut && inventoryCheckOut > inventoryCheckIn) });
 
@@ -105,7 +107,9 @@ export default function Admin() {
   const filteredUsers = users.filter(u => !userSearch || [u.name, u.email, u.phone].some(v => String(v || "").toLowerCase().includes(userSearch.toLowerCase())));
   const inventoryByType = rooms.reduce((acc: Record<string, { total: number; available: number; booked: number; unavailable: number }>, room) => { const key = room.type || "Uncategorised"; if (!acc[key]) acc[key] = { total: 0, available: 0, booked: 0, unavailable: 0 }; acc[key].total += 1; return acc; }, {});
   if (inventoryCheckIn && inventoryCheckOut && inventoryCheckOut > inventoryCheckIn && !availabilityQuery.isError) { const availableIds = new Set(availableForDates.map(room => String(room.id))); rooms.forEach(room => { const stats = inventoryByType[room.type || "Uncategorised"]; if (availableIds.has(String(room.id))) stats.available += 1; else if (["maintenance", "inactive"].includes(String(room.status).toLowerCase())) stats.unavailable += 1; }); Object.values(inventoryByType).forEach(stats => { stats.booked = Math.max(0, stats.total - stats.available - stats.unavailable); }); }
-  const heroCurrent = settingsQuery.data?.home_hero_image || DEFAULT_HERO;
+  const heroGallery = (() => { try { const parsed = JSON.parse(settingsQuery.data?.home_hero_images || "[]"); if (Array.isArray(parsed) && parsed.length) return parsed.filter((value: unknown) => typeof value === "string"); } catch { /* Use the legacy single-image setting. */ } return settingsQuery.data?.home_hero_image ? [settingsQuery.data.home_hero_image] : [DEFAULT_HERO]; })();
+  const heroCurrent = heroGallery[0] || DEFAULT_HERO;
+  useEffect(() => { if (settingsQuery.data) { setNotificationsEnabled(settingsQuery.data.admin_email_notifications !== "false"); setNotificationEmail(settingsQuery.data.admin_notification_email || ""); } }, [settingsQuery.data]);
   const totalRevenue = bookings.filter(b => b.status !== "cancelled").reduce((sum, b) => sum + Number(b.total_price || 0), 0);
   const pendingCount = bookings.filter(b => b.status === "pending").length;
   const availableCount = rooms.filter(r => r.status === "available" || r.status === "active").length;
@@ -194,14 +198,17 @@ export default function Admin() {
   };
 
   const saveHero = async () => {
-    if (!heroImage) { toast({ title: "Choose an image first", description: "Select a hotel exterior image to upload." }); return; }
+    if (!heroImages.length) { toast({ title: "Choose images first", description: "Select up to five homepage photographs." }); return; }
+    if (heroImages.length > 5) { toast({ variant: "destructive", title: "Too many images", description: "The homepage gallery supports up to five images." }); return; }
     setSavingHero(true);
     try {
-      const uploaded = await api.uploadMedia(heroImage, "home");
-      await api.updateSiteSettings({ home_hero_image: uploaded.url });
+      const uploaded = [];
+      for (const file of heroImages) uploaded.push(await api.uploadMedia(file, "home"));
+      const urls = uploaded.map(item => item.url);
+      await api.updateSiteSettings({ home_hero_images: JSON.stringify(urls), home_hero_image: urls[0] || "" });
       await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
-      setHeroImage(null);
-      toast({ title: "Homepage image updated", description: "The public homepage now uses the new hotel exterior image." });
+      setHeroImages([]);
+      toast({ title: "Homepage gallery updated", description: urls.length + " photographs will rotate on the homepage." });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Image upload failed", description: error.message });
     } finally { setSavingHero(false); }
@@ -210,12 +217,23 @@ export default function Admin() {
   const resetHero = async () => {
     setSavingHero(true);
     try {
-      await api.updateSiteSettings({ home_hero_image: "" });
+      await api.updateSiteSettings({ home_hero_image: "", home_hero_images: "[]" });
       await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
-      setHeroImage(null);
+      setHeroImages([]);
       toast({ title: "Homepage image reset", description: "The website is now using its built-in default hotel image." });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Could not reset homepage image", description: error.message });
+    } finally { setSavingHero(false); }
+  };
+
+  const saveNotificationSettings = async () => {
+    setSavingHero(true);
+    try {
+      await api.updateSiteSettings({ admin_email_notifications: notificationsEnabled ? "true" : "false", admin_notification_email: notificationEmail.trim() });
+      await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
+      toast({ title: "Notification settings saved", description: notificationsEnabled ? "New booking alerts are enabled." : "New booking email alerts are disabled." });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Could not save notification settings", description: error.message });
     } finally { setSavingHero(false); }
   };
 
@@ -292,15 +310,24 @@ export default function Admin() {
           <div className="grid lg:grid-cols-[1.25fr_.75fr] gap-5">
             <Card className="overflow-hidden border-border/60 shadow-sm"><div className="relative h-64 md:h-80 bg-muted"><img src={heroCurrent} alt="Current homepage hotel exterior" className="h-full w-full object-cover" onError={e=>{e.currentTarget.src=DEFAULT_HERO;}} /><div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 to-transparent" /><div className="absolute bottom-5 left-5 text-white"><p className="text-[10px] uppercase tracking-[.22em] text-white/70">Homepage hero</p><h3 className="font-serif text-2xl font-bold">Grand Palais exterior</h3></div></div>
               <CardContent className="p-5 space-y-4"><div><h3 className="font-serif text-lg font-bold text-primary">Change homepage photograph</h3><p className="text-sm text-muted-foreground mt-1">Use a wide, high-resolution hotel exterior image. JPG, PNG or WebP, up to 8 MB.</p></div>
-                <Input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setHeroImage(e.target.files?.[0] || null)} />
-                {heroImage && <p className="text-xs text-muted-foreground">{heroImage.name} · {(heroImage.size / 1024 / 1024).toFixed(1)} MB</p>}
+                <Input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>setHeroImages(Array.from(e.target.files || []).slice(0, 5))} />
+                {heroImages.length > 0 && <p className="text-xs text-muted-foreground">{heroImages.length} selected: {heroImages.map(file => file.name).join(", ")}</p>}
+                <div className="flex gap-2 overflow-x-auto">{heroGallery.slice(0, 5).map((url: string, index: number) => <img key={url} src={url} alt={"Homepage gallery image " + (index + 1)} className="h-16 w-24 rounded-md object-cover shrink-0" />)}</div>
                 <div className="flex flex-wrap gap-2">
-                  <Button onClick={saveHero} disabled={!heroImage || savingHero} className="w-full sm:w-auto"><Upload className="h-4 w-4 mr-2" /> {savingHero ? "Saving..." : "Upload homepage image"}</Button>
-                  <Button type="button" variant="outline" onClick={resetHero} disabled={savingHero || !settingsQuery.data?.home_hero_image}>Remove custom image</Button>
+                  <Button onClick={saveHero} disabled={!heroImages.length || savingHero} className="w-full sm:w-auto"><Upload className="h-4 w-4 mr-2" /> {savingHero ? "Saving..." : "Upload homepage gallery"}</Button>
+                  <Button type="button" variant="outline" onClick={resetHero} disabled={savingHero || (!settingsQuery.data?.home_hero_image && !settingsQuery.data?.home_hero_images)}>Remove custom image</Button>
                 </div>
               </CardContent></Card>
-            <Card className="border-border/60 shadow-sm"><CardHeader><CardTitle className="font-serif text-lg text-primary">Image guidelines</CardTitle></CardHeader><CardContent className="space-y-4 text-sm text-muted-foreground"><div className="flex gap-3"><ImagePlus className="h-5 w-5 text-primary shrink-0" /><p>Use a landscape exterior photograph with the entrance clearly visible. If no custom image is set, the homepage uses the built-in default hotel photograph.</p></div><div className="flex gap-3"><Camera className="h-5 w-5 text-primary shrink-0" /><p>Room photos can be replaced individually from the Rooms tab. The new image is stored in Supabase Storage and its URL is saved with the room record.</p></div><div className="flex gap-3"><ShieldCheck className="h-5 w-5 text-primary shrink-0" /><p>Only an authenticated administrator can upload or change website images.</p></div></CardContent></Card>
+            <Card className="border-border/60 shadow-sm"><CardHeader><CardTitle className="font-serif text-lg text-primary">Image guidelines</CardTitle></CardHeader><CardContent className="space-y-4 text-sm text-muted-foreground"><div className="flex gap-3"><ImagePlus className="h-5 w-5 text-primary shrink-0" /><p>Upload up to five landscape photographs. The homepage rotates through them automatically. If no custom images are set, it uses the built-in default hotel photograph.</p></div><div className="flex gap-3"><Camera className="h-5 w-5 text-primary shrink-0" /><p>Room photos can be replaced individually from the Rooms tab. The new image is stored in Supabase Storage and its URL is saved with the room record.</p></div><div className="flex gap-3"><ShieldCheck className="h-5 w-5 text-primary shrink-0" /><p>Only an authenticated administrator can upload or change website images.</p></div></CardContent></Card>
           </div>
+          <Card className="mt-5 border-border/60 shadow-sm">
+            <CardHeader><CardTitle className="font-serif text-lg text-primary">Admin email notifications</CardTitle><p className="text-sm text-muted-foreground">Receive an email when a guest submits a booking or extends a stay.</p></CardHeader>
+            <CardContent className="space-y-4">
+              <label className="flex items-center gap-3 text-sm font-medium"><input type="checkbox" checked={notificationsEnabled} onChange={e => setNotificationsEnabled(e.target.checked)} className="h-4 w-4 accent-primary" /> Email me about new bookings and stay extensions</label>
+              <div className="space-y-1"><label className="text-sm font-medium" htmlFor="admin-notification-email">Notification email</label><Input id="admin-notification-email" type="email" placeholder="Leave blank to use the primary admin email" value={notificationEmail} onChange={e => setNotificationEmail(e.target.value)} /></div>
+              <Button onClick={saveNotificationSettings} disabled={savingHero}>Save notification settings</Button>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>
