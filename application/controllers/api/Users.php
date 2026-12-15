@@ -84,8 +84,10 @@ class Users extends Base_api
     {
         $this->require_auth();
 
-        // Guests can only view their own profile
-        if ($this->auth_user['role'] !== 'admin' && (int) $this->auth_user['id'] !== $id) {
+        // Administrators need user-view permission to inspect other accounts.
+        if ($this->auth_user['role'] === 'admin') {
+            if ((int) $this->auth_user['id'] !== $id) $this->require_permission('users.view');
+        } elseif ((int) $this->auth_user['id'] !== $id) {
             $this->respond_forbidden();
         }
 
