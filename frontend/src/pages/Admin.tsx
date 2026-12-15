@@ -8,7 +8,7 @@ import {
   Clock, Search, LogOut, Home, ImagePlus, Upload, Pencil, Plus, ExternalLink,
   ShieldCheck, RefreshCw, Users, Camera, Hotel, ArrowUpRight
 } from "lucide-react";
-import { api, Booking, Room, getRoomImage, getToken } from "@/lib/api";
+import { api, Booking, Room, getRoomImage } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -54,7 +54,6 @@ export default function Admin() {
   const [draft, setDraft] = useState<RoomDraft>(emptyDraft);
   const [roomImage, setRoomImage] = useState<File | null>(null);
   const [heroImage, setHeroImage] = useState<File | null>(null);
-  const [heroUrl, setHeroUrl] = useState(DEFAULT_HERO);
   const [savingHero, setSavingHero] = useState(false);
 
   const bookingsQuery = useQuery({ queryKey: ["admin-bookings"], queryFn: api.getMyBookings, enabled: isAuthenticated });
