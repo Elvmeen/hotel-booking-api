@@ -67,8 +67,10 @@ class Bookings extends Base_api
             $this->respond_not_found('Booking not found');
         }
 
-        // Guests can only see their own booking
-        if ($this->auth_user['role'] !== 'admin' && (int) $booking['user_id'] !== (int) $this->auth_user['id']) {
+        // Administrators need reservation-view permission; guests can only see their own booking.
+        if ($this->auth_user['role'] === 'admin') {
+            $this->require_permission('bookings.view');
+        } elseif ((int) $booking['user_id'] !== (int) $this->auth_user['id']) {
             $this->respond_forbidden();
         }
 
