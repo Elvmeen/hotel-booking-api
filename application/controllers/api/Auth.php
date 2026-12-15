@@ -38,7 +38,7 @@ class Auth extends Base_api
         ]);
 
         $user  = $this->User_model->find($id);
-        $token = $this->_issue_token($user);
+        $token = $this->_issue_token($user, 'customer');
 
         $this->respond_created([
             'token' => $token,
@@ -58,6 +58,7 @@ class Auth extends Base_api
             ]);
         }
 
+        $portal = (($data['portal'] ?? 'customer') === 'admin') ? 'admin' : 'customer';
         $user = $this->User_model->find_by_email(strtolower(trim($data['email'])));
 
         if (!$user || !$this->User_model->verify_password($data['password'], $user['password'])) {
@@ -68,11 +69,16 @@ class Auth extends Base_api
             $this->respond_error('Your account has been suspended', 403);
         }
 
-        // Remove password from response
+        if ($portal === 'admin' && ($user['role'] ?? '') !== 'admin') {
+            $this->respond_forbidden('This sign-in page is for hotel administrators only.');
+        }
+
+        // Remove password from response and include the selected portal in the session.
         unset($user['password']);
+        $user['portal'] = $portal;
 
         $this->respond_success([
-            'token' => $this->_issue_token($user),
+            'token' => $this->_issue_token($user, $portal),
             'user'  => $user,
         ], 'Login successful');
     }
@@ -294,15 +300,16 @@ class Auth extends Base_api
     // Internals
     // -----------------------------------------------------------------------
 
-    private function _issue_token(array $user): string
+    private function _issue_token(array $user, string $portal = 'customer'): string
     {
         $secret = $this->config->item('jwt_secret_key');
         $expire = $this->config->item('jwt_expire');
 
         return jwt_encode([
-            'sub'  => $user['id'],
-            'role' => $user['role'],
-            'name' => $user['name'],
+            'sub'    => $user['id'],
+            'role'   => $user['role'],
+            'name'   => $user['name'],
+            'portal' => $portal === 'admin' ? 'admin' : 'customer',
         ], $secret, $expire);
     }
 
