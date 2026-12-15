@@ -48,5 +48,11 @@
         "service": "frontend"
       }
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/checkout-reminders",
+      "schedule": "0 8 * * *"
+    }
   ]
 }
