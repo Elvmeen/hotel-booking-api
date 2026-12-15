@@ -229,6 +229,7 @@ export default function Admin() {
     setSavingHero(true);
     try {
       await api.updateSiteSettings({ home_hero_image: "", home_hero_images: "[]" });
+      await queryClient.invalidateQueries({ queryKey: ["admin-site-settings"] });
       await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
       setHeroImages([]);
       toast({ title: "Homepage image reset", description: "The website is now using its built-in default hotel image." });
