@@ -70,6 +70,8 @@ export default function Admin() {
   const [adminPermissions, setAdminPermissions] = useState<Record<string, boolean>>({ "bookings.view": true });
   const [activeTab, setActiveTab] = useState("bookings");
   const [roomEditorOpen, setRoomEditorOpen] = useState(false);
+  const [bulkRoomMode, setBulkRoomMode] = useState(false);
+  const [bulkRoomNumbers, setBulkRoomNumbers] = useState("");
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [draft, setDraft] = useState<RoomDraft>(emptyDraft);
   const [roomImages, setRoomImages] = useState<File[]>([]);
@@ -122,6 +124,20 @@ export default function Admin() {
         capacity: Number(draft.capacity), price_per_night: draft.price_per_night.trim(),
         description: draft.description.trim(), amenities: draft.amenities.trim(), status: draft.status,
       };
+      if (!editingRoom && bulkRoomMode) {
+        const numbers = [...new Set(bulkRoomNumbers.split(/[\\n,;]+/).map(value => value.trim()).filter(Boolean))];
+        if (!numbers.length) throw new Error("Enter at least one room number.");
+        const created: Room[] = [];
+        for (const roomNumber of numbers) created.push(await api.createRoom({ ...payload, room_number: roomNumber }));
+        if (roomImages.length) {
+          if (roomImages.length > 10) throw new Error("A shared room gallery can contain no more than 10 photographs.");
+          const uploaded = [];
+          for (const file of roomImages) uploaded.push(await api.uploadMedia(file, "room", created[0].id));
+          const urls = uploaded.map(item => item.url);
+          for (const room of created) await api.updateRoom(room.id, { image_url: urls[0] || "", images: urls });
+        }
+        return { createdCount: created.length };
+      }
       let saved: Room;
       if (editingRoom) saved = await api.updateRoom(editingRoom.id, payload);
       else saved = await api.createRoom(payload);
@@ -138,23 +154,23 @@ export default function Admin() {
         if (urls.length > 10) throw new Error("A room can have no more than 10 photographs. Replace the gallery or choose fewer images.");
         saved = await api.updateRoom(saved.id, { image_url: urls[0] || "", images: urls });
       }
-      return saved;
+      return { createdCount: 1 };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-rooms"] });
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
-      setRoomEditorOpen(false); setRoomImages([]); setCurrentRoomImages([]); setReplaceRoomGallery(false); setEditingRoom(null); setDraft(emptyDraft);
-      toast({ title: "Room saved", description: "Room details and images have been updated." });
+      setRoomEditorOpen(false); setRoomImages([]); setCurrentRoomImages([]); setReplaceRoomGallery(false); setEditingRoom(null); setDraft(emptyDraft); setBulkRoomMode(false); setBulkRoomNumbers("");
+      toast({ title: result.createdCount > 1 ? result.createdCount + " rooms created" : "Room saved", description: result.createdCount > 1 ? "The new physical rooms were added under the selected room category." : "Room details and images have been updated." });
     },
     onError: (error: any) => toast({ variant: "destructive", title: "Room could not be saved", description: error.message }),
   });
 
-  const openNewRoom = () => { setEditingRoom(null); setDraft(emptyDraft); setRoomImages([]); setCurrentRoomImages([]); setReplaceRoomGallery(false); setRoomEditorOpen(true); };
+  const openNewRoom = () => { setEditingRoom(null); setDraft(emptyDraft); setRoomImages([]); setCurrentRoomImages([]); setReplaceRoomGallery(false); setBulkRoomMode(false); setBulkRoomNumbers(""); setRoomEditorOpen(true); };
   const openEditRoom = (room: Room) => {
     setEditingRoom(room);
     setDraft({ room_number: room.room_number, type: room.type, floor: String(room.floor), capacity: String(room.capacity),
       price_per_night: String(room.price_per_night), description: room.description || "", amenities: room.amenities || "", status: room.status });
-    setRoomImages([]); setCurrentRoomImages(getSavedRoomImages(room)); setReplaceRoomGallery(false); setRoomEditorOpen(true);
+    setRoomImages([]); setCurrentRoomImages(getSavedRoomImages(room)); setReplaceRoomGallery(false); setBulkRoomMode(false); setBulkRoomNumbers(""); setRoomEditorOpen(true);
   };
 
   const saveHero = async () => {
@@ -266,7 +282,8 @@ export default function Admin() {
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
         <div className="p-5 sm:p-6 border-b flex items-center justify-between"><div><p className="text-[10px] uppercase tracking-[.2em] text-muted-foreground">Inventory management</p><h2 className="font-serif text-2xl font-bold text-primary mt-1">{editingRoom ? `Edit room ${editingRoom.room_number}` : "Add a room"}</h2></div><button onClick={()=>setRoomEditorOpen(false)} className="text-2xl text-muted-foreground px-2" aria-label="Close">×</button></div>
         <form className="p-5 sm:p-6 space-y-4" onSubmit={e=>{e.preventDefault();saveRoomMutation.mutate();}}>
-          <div className="grid sm:grid-cols-2 gap-4"><label className="space-y-1.5 text-sm font-medium">Room number<Input required value={draft.room_number} onChange={e=>setDraft({...draft,room_number:e.target.value})} /></label>
+          {!editingRoom && <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={bulkRoomMode} onChange={e=>setBulkRoomMode(e.target.checked)} className="h-4 w-4 accent-primary" /> Add multiple physical rooms under this category</label>}
+          <div className="grid sm:grid-cols-2 gap-4">{bulkRoomMode && !editingRoom ? <label className="sm:col-span-2 space-y-1.5 text-sm font-medium">Room numbers <textarea required value={bulkRoomNumbers} onChange={e=>setBulkRoomNumbers(e.target.value)} placeholder="101, 102, 103, 104…" className="w-full rounded-md border bg-white p-3 min-h-20" /><span className="text-xs text-muted-foreground">Enter unique room numbers separated by commas or new lines. Each number becomes a separate bookable room.</span></label> : <label className="space-y-1.5 text-sm font-medium">Room number<Input required value={draft.room_number} onChange={e=>setDraft({...draft,room_number:e.target.value})} /></label>}
             <label className="space-y-1.5 text-sm font-medium">Room category<select className="w-full h-10 rounded-md border bg-white px-3" value={draft.type} onChange={e=>setDraft({...draft,type:e.target.value})}>{["Standard Room","Deluxe Room","Suite","Family Room","Executive Suite"].map(t=><option key={t}>{t}</option>)}</select></label>
             <label className="space-y-1.5 text-sm font-medium">Floor<Input type="number" min="1" value={draft.floor} onChange={e=>setDraft({...draft,floor:e.target.value})} /></label>
             <label className="space-y-1.5 text-sm font-medium">Maximum guests<Input type="number" min="1" value={draft.capacity} onChange={e=>setDraft({...draft,capacity:e.target.value})} /></label>
