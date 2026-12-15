@@ -143,6 +143,11 @@ export default function Login({ adminMode = false }: { adminMode?: boolean }) {
               </Button>
             </form>
 
+            {!adminMode && <div className="mt-4">
+              <Button type="button" variant="outline" className="w-full h-11" onClick={() => toast({ title: "Google sign-in is not connected yet", description: "The Google option is displayed as a setup placeholder. OAuth credentials are required before it can sign you in." })}>
+                <span className="mr-2 font-bold text-lg">G</span> Continue with Google
+              </Button>
+            </div>}
             {!adminMode && <div className="mt-6 pt-6 border-t border-border text-center">
               <p className="text-sm text-muted-foreground">
                 New to Grand Palais?{" "}
