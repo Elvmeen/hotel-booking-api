@@ -142,7 +142,7 @@ export default function Home() {
                       <CardContent className="p-6">
                         <div className="flex justify-between items-start mb-4"><h3 className="text-xl font-serif font-bold capitalize">{room.type}</h3><Badge variant="secondary" className="font-mono">{room.capacity} Guests</Badge></div>
                         <p className="text-muted-foreground text-sm line-clamp-2 mb-3">{room.description || "A beautiful and comfortable room designed for your perfect stay at Grand Palais."}</p>
-                        <p className="text-xs font-semibold text-emerald-700 mb-4">{availabilityLoading ? "Checking availability…" : availabilityError ? "Check your dates for availability" : `${availableRooms?.filter((available: any) => available.type === room.type).length || 0} ${room.type} rooms available for these dates`}</p>
+                        <p className="text-xs font-semibold text-emerald-700 mb-4">{siteSettings?.availability_mode && siteSettings.availability_mode !== "standard" ? "Availability is confirmed by our reservations team" : availabilityLoading ? "Checking availability…" : availabilityError ? "Check your dates for availability" : `${availableRooms?.filter((available: any) => available.type === room.type).length || 0} ${room.type} rooms available for these dates`}</p>
                         <div className="flex items-center text-primary font-medium text-sm group-hover:text-accent transition-colors">Explore Room <ArrowRight className="ml-1 h-3 w-3" /></div>
                       </CardContent>
                     </Card>
