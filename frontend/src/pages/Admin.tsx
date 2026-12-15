@@ -230,6 +230,7 @@ export default function Admin() {
     try {
       await api.updateSiteSettings({ home_hero_image: "", home_hero_images: "[]" });
       await queryClient.invalidateQueries({ queryKey: ["admin-site-settings"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin-site-settings"] });
       await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
       setHeroImages([]);
       toast({ title: "Homepage image reset", description: "The website is now using its built-in default hotel image." });
@@ -242,6 +243,7 @@ export default function Admin() {
     setSavingHero(true);
     try {
       await api.updateSiteSettings({ admin_email_notifications: notificationsEnabled ? "true" : "false", admin_notification_email: notificationEmail.trim() });
+      await queryClient.invalidateQueries({ queryKey: ["admin-site-settings"] });
       await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
       toast({ title: "Notification settings saved", description: notificationsEnabled ? "New booking alerts are enabled." : "New booking email alerts are disabled." });
     } catch (error: any) {
