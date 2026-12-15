@@ -52,7 +52,7 @@ function AmenityBadge({ amenity }: { amenity: string }) {
 
 export default function RoomDetail() {
   const { id } = useParams<{ id: string }>();
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated, login } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
@@ -82,13 +82,20 @@ export default function RoomDetail() {
   }, [room, nights]);
 
   const bookMutation = useMutation({
-    mutationFn: () => api.createBooking({
-      room_id: room!.id,
-      check_in: format(dateRange.from!, 'yyyy-MM-dd'),
-      check_out: format(dateRange.to!, 'yyyy-MM-dd'),
-      guests: parseInt(guests),
-      special_requests: specialRequests,
-    }),
+    mutationFn: async () => {
+      // If an administrator books from the guest site, downgrade this session first.
+      if (user?.role === 'admin' && user.portal !== 'customer') {
+        const session = await api.startCustomerSession();
+        login(session.token, session.user);
+      }
+      return api.createBooking({
+        room_id: room!.id,
+        check_in: format(dateRange.from!, 'yyyy-MM-dd'),
+        check_out: format(dateRange.to!, 'yyyy-MM-dd'),
+        guests: parseInt(guests),
+        special_requests: specialRequests,
+      });
+    },
     onSuccess: (booking) => {
       toast({
         title: "Booking confirmed!",
