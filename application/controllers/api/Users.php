@@ -153,6 +153,9 @@ class Users extends Base_api
         if ($hasAdminChanges) {
             $this->require_permission('users.manage');
             if ($id === (int) $this->auth_user['id']) $this->respond_error('You cannot change your own administrator role, permissions, or status.', 403);
+            if (($user['role'] ?? '') === 'admin' && !$this->actor_can_manage_admin($user)) {
+                $this->respond_forbidden('You cannot change an administrator with permissions beyond your own.');
+            }
             if (isset($data['role'])) {
                 if (!in_array($data['role'], ['admin', 'customer'], true)) $errors['role'] = 'Invalid account role.';
                 else {
@@ -202,6 +205,9 @@ class Users extends Base_api
         $user = $this->User_model->find($id);
         if (!$user) {
             $this->respond_not_found('User not found');
+        }
+        if (($user['role'] ?? '') === 'admin' && !$this->actor_can_manage_admin($user)) {
+            $this->respond_forbidden('You cannot delete an administrator with permissions beyond your own.');
         }
 
         $this->User_model->delete($id);
