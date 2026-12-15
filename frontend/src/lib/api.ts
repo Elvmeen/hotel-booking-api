@@ -2,19 +2,28 @@ export const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 export const SUPABASE_URL = 'https://gjvrebzljhwaheydcbol.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_tiurMWktAz6Qozlc2IRz2Q_UKKzQfR2';
 
-const TOKEN_KEY = 'hotel_token';
+const ADMIN_TOKEN_KEY = 'hotel_admin_token';
+const CUSTOMER_TOKEN_KEY = 'hotel_customer_token';
+const LEGACY_TOKEN_KEY = 'hotel_token';
 
-export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
-export const setToken = (token: string): void => { localStorage.setItem(TOKEN_KEY, token); };
-export const clearToken = (): void => { localStorage.removeItem(TOKEN_KEY); };
+// The previous build stored both portals in one key. Discard it once because
+// its portal cannot be established safely from the browser alone.
+if (typeof window !== 'undefined') localStorage.removeItem(LEGACY_TOKEN_KEY);
 
-export const authFetch = async (path: string, options: RequestInit = {}): Promise<Response> => {
-  const token = getToken();
+export type AuthPortal = 'admin' | 'customer';
+export const getActivePortal = (): AuthPortal => typeof window !== 'undefined' && window.location.pathname.startsWith('/admin') ? 'admin' : 'customer';
+const tokenKey = (portal: AuthPortal) => portal === 'admin' ? ADMIN_TOKEN_KEY : CUSTOMER_TOKEN_KEY;
+export const getToken = (portal: AuthPortal = getActivePortal()): string | null => localStorage.getItem(tokenKey(portal));
+export const setToken = (token: string, portal: AuthPortal = getActivePortal()): void => { localStorage.setItem(tokenKey(portal), token); };
+export const clearToken = (portal: AuthPortal = getActivePortal()): void => { localStorage.removeItem(tokenKey(portal)); };
+
+export const authFetch = async (path: string, options: RequestInit = {}, portal: AuthPortal = getActivePortal()): Promise<Response> => {
+  const token = getToken(portal);
   const headers = new Headers(options.headers || {});
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (!(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
   const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
-  if (response.status === 401) clearToken();
+  if (response.status === 401) clearToken(portal);
   return response;
 };
 
@@ -112,7 +121,7 @@ export const api = {
     await readJson(await authFetch('/api/site-settings', { method: 'PUT', body: JSON.stringify(settings) }));
   },
   uploadMedia: async (file: File, kind: 'room' | 'home', roomId?: number): Promise<{ url: string; path: string }> => {
-    const token = getToken();
+    const token = getToken('admin');
     if (!token) throw new Error('Your admin session has expired. Please sign in again.');
     const form = new FormData();
     form.append('file', file);
@@ -136,7 +145,7 @@ export const api = {
     return json.data;
   },
   startCustomerSession: async (): Promise<{ token: string; user: User }> => {
-    const res = await authFetch('/api/auth/customer-session', { method: 'POST' });
+    const res = await authFetch('/api/auth/customer-session', { method: 'POST' }, 'admin');
     const json = await res.json();
     if (!res.ok) throw new Error(json.message || 'Could not switch to customer mode.');
     return json.data;
@@ -181,11 +190,11 @@ export const api = {
     if (!res.ok) throw new Error(json.message || 'Registration failed');
     return json.data;
   },
-  logout: async (): Promise<void> => {
-    try { await authFetch('/api/auth/logout', { method: 'POST' }); } catch (_) { /* ignore */ }
-    finally { clearToken(); }
+  logout: async (portal: AuthPortal = getActivePortal()): Promise<void> => {
+    try { await authFetch('/api/auth/logout', { method: 'POST' }, portal); } catch (_) { /* ignore */ }
+    finally { clearToken(portal); }
   },
-  getMe: async (): Promise<User> => readJson<User>(await authFetch('/api/auth/me')),
+  getMe: async (portal: AuthPortal = getActivePortal()): Promise<User> => readJson<User>(await authFetch('/api/auth/me', {}, portal)),
   getUsers: async (): Promise<ManagedUser[]> => {
     const all: ManagedUser[] = [];
     let page = 1;
