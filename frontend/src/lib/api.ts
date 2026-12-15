@@ -135,6 +135,12 @@ export const api = {
     if (!res.ok) throw new Error(json.message || 'Login failed');
     return json.data;
   },
+  startCustomerSession: async (): Promise<{ token: string; user: User }> => {
+    const res = await authFetch('/api/auth/customer-session', { method: 'POST' });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.message || 'Could not switch to customer mode.');
+    return json.data;
+  },
   requestAdminPasswordReset: async (email: string): Promise<string> => {
     const res = await fetch(`${API_BASE_URL}/api/auth/admin-forgot-password`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }),
