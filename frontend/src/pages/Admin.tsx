@@ -81,7 +81,7 @@ export default function Admin() {
   const bookingsQuery = useQuery({ queryKey: ["admin-bookings"], queryFn: api.getMyBookings, enabled: isAuthenticated });
   const roomsQuery = useQuery({ queryKey: ["admin-rooms"], queryFn: () => api.getRooms({ per_page: "100" }), enabled: isAuthenticated });
   const settingsQuery = useQuery({ queryKey: ["site-settings"], queryFn: api.getSiteSettings, enabled: isAuthenticated });
-  const usersQuery = useQuery({ queryKey: ["admin-users"], queryFn: () => api.getUsers({ per_page: "100" }), enabled: isAuthenticated });
+  const usersQuery = useQuery({ queryKey: ["admin-users"], queryFn: () => api.getUsers(), enabled: isAuthenticated });
   const availabilityQuery = useQuery({ queryKey: ["admin-room-availability", inventoryCheckIn, inventoryCheckOut], queryFn: () => api.getAvailableRooms(inventoryCheckIn, inventoryCheckOut), enabled: isAuthenticated && Boolean(inventoryCheckIn && inventoryCheckOut && inventoryCheckOut > inventoryCheckIn) });
 
   const bookings = bookingsQuery.data || [];
