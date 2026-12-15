@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Menu, X } from "lucide-react";
+import { Menu, X, MapPin, ChevronDown, ChevronUp } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,14 @@ export function Layout({ children }: { children: ReactNode }) {
   const [location, setLocation] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { data: currencySettings } = useQuery({ queryKey: ["currency-settings"], queryFn: api.getCurrencySettings });
+  const { data: siteSettings } = useQuery({ queryKey: ["site-settings"], queryFn: api.getSiteSettings });
+  const [footerMapOpen, setFooterMapOpen] = useState(false);
+  const mapLatitude = siteSettings?.public_contact_latitude || "";
+  const mapLongitude = siteSettings?.public_contact_longitude || "";
+  const mapAddress = siteSettings?.public_contact_address || "";
+  const hasMapCoordinates = mapLatitude !== "" && mapLongitude !== "" && Number.isFinite(Number(mapLatitude)) && Number.isFinite(Number(mapLongitude));
+  const footerMapQuery = hasMapCoordinates ? `${mapLatitude},${mapLongitude}` : mapAddress;
+  const footerMapEmbed = footerMapQuery ? `https://www.google.com/maps?q=${encodeURIComponent(footerMapQuery)}&output=embed` : "";
   const [currency, setCurrency] = useState(getSelectedCurrency());
   useEffect(() => {
     const sync = () => setCurrency(getSelectedCurrency());
@@ -104,18 +112,22 @@ export function Layout({ children }: { children: ReactNode }) {
       </main>
 
       <footer className="border-t border-border bg-card mt-auto">
-        <div className="container mx-auto px-4 py-12 flex flex-col md:flex-row justify-between items-center gap-6">
-          <div>
-            <span className="font-serif text-xl font-bold text-primary block mb-2">Grand Palais</span>
-            <p className="text-sm text-muted-foreground max-w-xs">
-              A boutique luxury experience. Unwind, relax, and enjoy the perfect stay.
-            </p>
+        <div className="container mx-auto px-4 py-10">
+          <div className="flex flex-col gap-7 md:flex-row md:items-start md:justify-between">
+            <div>
+              <span className="font-serif text-xl font-bold text-primary block mb-2">Grand Palais</span>
+              <p className="text-sm text-muted-foreground max-w-xs">A boutique luxury experience. Unwind, relax, and enjoy the perfect stay.</p>
+              <Link href="/contact" className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm font-medium text-primary hover:bg-muted">Contact us</Link>
+            </div>
+            <div className="w-full max-w-md">
+              <button type="button" onClick={() => setFooterMapOpen(open => !open)} aria-expanded={footerMapOpen} className="flex w-full items-center justify-between gap-4 rounded-xl border border-border bg-background px-4 py-3 text-left transition-colors hover:bg-muted">
+                <span className="flex min-w-0 items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><MapPin className="h-4 w-4" /></span><span className="min-w-0"><span className="block text-sm font-semibold text-primary">Find us on Google Maps</span><span className="block truncate text-xs text-muted-foreground">{mapAddress || "View the hotel location and directions"}</span></span></span>
+                {footerMapOpen ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
+              </button>
+              {footerMapOpen && <div className="mt-3 overflow-hidden rounded-xl border border-border bg-background">{footerMapEmbed ? <iframe title="Hotel location on Google Maps" src={footerMapEmbed} className="h-56 w-full" loading="lazy" referrerPolicy="no-referrer-when-downgrade" /> : <p className="p-4 text-sm text-muted-foreground">The hotel location will appear here after the administrator adds its address or map coordinates.</p>}{footerMapQuery && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(footerMapQuery)}`} target="_blank" rel="noreferrer" className="block px-4 py-3 text-sm font-medium text-primary hover:underline">Open directions in Google Maps</a>}</div>}
+            </div>
           </div>
-          <div className="text-sm text-muted-foreground text-center md:text-right">
-            <Link href="/contact" className="font-medium text-primary hover:underline">Contact us</Link>
-            <p className="mt-2">&copy; {new Date().getFullYear()} Grand Palais Hotel.</p>
-            <p className="mt-1">All rights reserved.</p>
-          </div>
+          <div className="mt-8 border-t border-border pt-5 text-center text-xs text-muted-foreground">&copy; {new Date().getFullYear()} Grand Palais Hotel. All rights reserved.</div>
         </div>
       </footer>
     </div>
