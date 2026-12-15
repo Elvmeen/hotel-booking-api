@@ -47,6 +47,7 @@ function StatusPill({ status }: { status: string }) {
     confirmed: "bg-emerald-50 text-emerald-800 border-emerald-200",
     checked_in: "bg-blue-50 text-blue-800 border-blue-200",
     checked_out: "bg-slate-100 text-slate-700 border-slate-200",
+    completed: "bg-indigo-50 text-indigo-800 border-indigo-200",
     cancelled: "bg-rose-50 text-rose-800 border-rose-200",
   };
   return <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${style[status] || style.pending}`}>{status.replace("_", " ")}</span>;
