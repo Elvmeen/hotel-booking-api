@@ -24,6 +24,11 @@ jobs:
         run: npm run build
       - name: Check PHP syntax
         run: |
-          php -l application/controllers/api/Site_settings.php
+          php -l application/controllers/api/Auth.php
+          php -l application/controllers/api/Bookings.php
           php -l application/controllers/api/Rooms.php
+          php -l application/controllers/api/Site_settings.php
+          php -l application/controllers/api/Users.php
+          php -l application/libraries/Base_api.php
           php -l application/models/Room_model.php
+          php -l application/models/User_model.php
