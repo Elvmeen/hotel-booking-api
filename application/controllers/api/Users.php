@@ -109,7 +109,7 @@ class Users extends Base_api
 
         // Admin-only fields
         if ($this->auth_user['role'] === 'admin') {
-            if (isset($data['role'])   && in_array($data['role'],   ['admin', 'guest'], true))   $update['role']   = $data['role'];
+            if (isset($data['role'])   && in_array($data['role'],   ['admin', 'customer'], true))   $update['role']   = $data['role'];
             if (isset($data['status']) && in_array($data['status'], ['active', 'suspended'], true)) $update['status'] = $data['status'];
         }
 
