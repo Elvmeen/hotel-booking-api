@@ -88,10 +88,16 @@ async function readJson<T>(res: Response): Promise<T> {
 
 export const api = {
   getRooms: async (params?: Record<string, string>): Promise<Room[]> => {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '?per_page=100';
-    const res = await fetch(`${API_BASE_URL}/api/rooms${query}`);
-    const data = await readJson<{ rooms: Room[] }>(res);
-    return data.rooms || [];
+    const queryParams = new URLSearchParams({ ...(params || {}), page: "1", per_page: "100" });
+    const first = await readJson<{ rooms: Room[]; pagination?: { last_page?: number } }>(await fetch(`${API_BASE_URL}/api/rooms?${queryParams.toString()}`));
+    const all = [...(first.rooms || [])];
+    const lastPage = Math.max(1, Number(first.pagination?.last_page || 1));
+    for (let page = 2; page <= lastPage; page += 1) {
+      queryParams.set("page", String(page));
+      const next = await readJson<{ rooms: Room[] }>(await fetch(`${API_BASE_URL}/api/rooms?${queryParams.toString()}`));
+      all.push(...(next.rooms || []));
+    }
+    return all;
   },
   getRoom: async (id: string | number): Promise<Room> => {
     const res = await fetch(`${API_BASE_URL}/api/rooms/${id}`);
