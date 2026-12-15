@@ -444,8 +444,9 @@ class Bookings extends Base_api
             . '<p><strong>Reference:</strong> ' . $ref . '</p>'
             . '<p><strong>Guest:</strong> ' . $guest . '</p>'
             . '<p><strong>Room:</strong> ' . $room . '</p>'
-            . '<p><strong>Amount:</strong> 
-
+            . '<p><strong>Amount:</strong> $' . $amount . '</p>'
+            . '<p style="margin:24px 0"><a href="' . $safeAdminUrl . '" style="display:inline-block;background:#14243a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:bold">Open Admin Panel</a></p>'
+            . '<p style="font-size:12px;color:#667085">You may need to sign in before viewing the reservation.</p></div>';
         $this->_send_resend_email($recipient, 'New booking awaiting approval · ' . $ref, $html);
     }
 
