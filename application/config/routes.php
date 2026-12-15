@@ -21,6 +21,12 @@ $route['api/auth/forgot-password']['POST'] = 'api/auth/forgot_password';
 $route['api/auth/reset-password']['POST']  = 'api/auth/reset_password';
 
 /* -------------------------------------------------------
+ | Site settings
+ ------------------------------------------------------- */
+$route['api/site-settings']['GET']  = 'api/site_settings/index';
+$route['api/site-settings']['PUT']  = 'api/site_settings/update';
+
+/* -------------------------------------------------------
  | Rooms
  ------------------------------------------------------- */
 $route['api/rooms']['GET']              = 'api/rooms/index';
