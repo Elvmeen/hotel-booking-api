@@ -24,7 +24,7 @@ class Site_settings extends Base_api
     {
         $this->require_permission('site.manage');
         $data = $this->get_json_body();
-        $allowed = ['home_hero_image', 'home_hero_images', 'admin_email_notifications', 'admin_notification_email', 'availability_mode'];
+        $allowed = ['home_hero_image', 'home_hero_images', 'admin_email_notifications', 'admin_notification_email', 'availability_mode', 'public_contact_email', 'public_contact_phone', 'public_contact_address'];
         $updated = [];
         foreach ($allowed as $key) {
             if (!array_key_exists($key, $data)) continue;
@@ -40,8 +40,12 @@ class Site_settings extends Base_api
                 $value = strtolower($value);
             } elseif ($key === 'availability_mode') {
                 if (!in_array($value, ['standard', 'semi_safe', 'safe'], true)) $this->respond_validation_error([$key => 'Choose Standard, Semi-Safe or Safe mode.']);
-            } elseif ($key === 'admin_notification_email') {
-                if ($value !== '' && !filter_var($value, FILTER_VALIDATE_EMAIL)) $this->respond_validation_error([$key => 'Enter a valid notification email address.']);
+            } elseif ($key === 'admin_notification_email' || $key === 'public_contact_email') {
+                if ($value !== '' && !filter_var($value, FILTER_VALIDATE_EMAIL)) $this->respond_validation_error([$key => 'Enter a valid email address.']);
+            } elseif ($key === 'public_contact_phone') {
+                if (strlen($value) > 40) $this->respond_validation_error([$key => 'Phone number must not exceed 40 characters.']);
+            } elseif ($key === 'public_contact_address') {
+                if (strlen($value) > 250) $this->respond_validation_error([$key => 'Address must not exceed 250 characters.']);
             }
             $this->db->query(
                 'INSERT INTO site_settings (setting_key, setting_value, updated_at) VALUES (?, ?, NOW())
