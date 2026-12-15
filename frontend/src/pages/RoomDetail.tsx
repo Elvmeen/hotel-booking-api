@@ -140,6 +140,9 @@ export default function RoomDetail() {
         description: `Booking ${result.booking.booking_reference} is awaiting hotel approval. A demo receipt has been emailed if email delivery is configured.`,
       });
       try { sessionStorage.removeItem(`grandpalais-booking-${id}`); } catch { /* ignore */ }
+      queryClient.invalidateQueries({ queryKey: ["home-availability"] });
+      queryClient.invalidateQueries({ queryKey: ["public-room-availability"] });
+      queryClient.invalidateQueries({ queryKey: ["rooms"] });
       setLocation("/dashboard");
     },
     onError: (err: any) => {
