@@ -137,6 +137,28 @@ export const api = {
     return json.data;
   },
 
+  requestPasswordReset: async (email: string): Promise<string> => {
+    const res = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.message || 'Unable to request a password reset.');
+    return json.message || 'If an active account uses that email, a reset link will be sent shortly.';
+  },
+
+  resetPassword: async (token: string, password: string): Promise<string> => {
+    const res = await fetch(`${API_BASE_URL}/api/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, password }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.message || 'This reset link is invalid or has expired.');
+    return json.message || 'Your password has been updated.';
+  },
+
   register: async (name: string, email: string, password: string): Promise<{ token: string; user: User }> => {
     const res = await fetch(`${API_BASE_URL}/api/auth/register`, {
       method: 'POST',
