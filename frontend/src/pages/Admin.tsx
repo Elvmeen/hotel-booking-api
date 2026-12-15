@@ -51,6 +51,7 @@ export default function Admin() {
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [draft, setDraft] = useState<RoomDraft>(emptyDraft);
   const [roomImages, setRoomImages] = useState<File[]>([]);
+  const [currentRoomImages, setCurrentRoomImages] = useState<string[]>([]);
   const [replaceRoomGallery, setReplaceRoomGallery] = useState(false);
   const [heroImage, setHeroImage] = useState<File | null>(null);
   const [savingHero, setSavingHero] = useState(false);
@@ -87,32 +88,36 @@ export default function Admin() {
       let saved: Room;
       if (editingRoom) saved = await api.updateRoom(editingRoom.id, payload);
       else saved = await api.createRoom(payload);
-      if (roomImages.length) {
+      const galleryChanged = Boolean(editingRoom && (
+        replaceRoomGallery ||
+        JSON.stringify(currentRoomImages) !== JSON.stringify(getRoomImages(editingRoom))
+      ));
+      if (roomImages.length || galleryChanged) {
         const uploaded = [];
         for (const file of roomImages) uploaded.push(await api.uploadMedia(file, "room", saved.id));
         const newUrls = uploaded.map(item => item.url);
-        const existingUrls = editingRoom && !replaceRoomGallery ? getRoomImages(editingRoom) : [];
+        const existingUrls = editingRoom && !replaceRoomGallery ? currentRoomImages : [];
         const urls = [...existingUrls, ...newUrls];
         if (urls.length > 10) throw new Error("A room can have no more than 10 photographs. Replace the gallery or choose fewer images.");
-        saved = await api.updateRoom(saved.id, { image_url: urls[0], images: urls });
+        saved = await api.updateRoom(saved.id, { image_url: urls[0] || "", images: urls });
       }
       return saved;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-rooms"] });
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
-      setRoomEditorOpen(false); setRoomImages([]); setReplaceRoomGallery(false); setEditingRoom(null); setDraft(emptyDraft);
+      setRoomEditorOpen(false); setRoomImages([]); setCurrentRoomImages([]); setReplaceRoomGallery(false); setEditingRoom(null); setDraft(emptyDraft);
       toast({ title: "Room saved", description: "Room details and images have been updated." });
     },
     onError: (error: any) => toast({ variant: "destructive", title: "Room could not be saved", description: error.message }),
   });
 
-  const openNewRoom = () => { setEditingRoom(null); setDraft(emptyDraft); setRoomImages([]); setReplaceRoomGallery(false); setRoomEditorOpen(true); };
+  const openNewRoom = () => { setEditingRoom(null); setDraft(emptyDraft); setRoomImages([]); setCurrentRoomImages([]); setReplaceRoomGallery(false); setRoomEditorOpen(true); };
   const openEditRoom = (room: Room) => {
     setEditingRoom(room);
     setDraft({ room_number: room.room_number, type: room.type, floor: String(room.floor), capacity: String(room.capacity),
       price_per_night: String(room.price_per_night), description: room.description || "", amenities: room.amenities || "", status: room.status });
-    setRoomImages([]); setReplaceRoomGallery(false); setRoomEditorOpen(true);
+    setRoomImages([]); setCurrentRoomImages(getRoomImages(room)); setReplaceRoomGallery(false); setRoomEditorOpen(true);
   };
 
   const saveHero = async () => {
@@ -126,6 +131,18 @@ export default function Admin() {
       toast({ title: "Homepage image updated", description: "The public homepage now uses the new hotel exterior image." });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Image upload failed", description: error.message });
+    } finally { setSavingHero(false); }
+  };
+
+  const resetHero = async () => {
+    setSavingHero(true);
+    try {
+      await api.updateSiteSettings({ home_hero_image: "" });
+      await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
+      setHeroImage(null);
+      toast({ title: "Homepage image reset", description: "The website is now using its built-in default hotel image." });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Could not reset homepage image", description: error.message });
     } finally { setSavingHero(false); }
   };
 
@@ -192,7 +209,10 @@ export default function Admin() {
               <CardContent className="p-5 space-y-4"><div><h3 className="font-serif text-lg font-bold text-primary">Change homepage photograph</h3><p className="text-sm text-muted-foreground mt-1">Use a wide, high-resolution hotel exterior image. JPG, PNG or WebP, up to 8 MB.</p></div>
                 <Input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setHeroImage(e.target.files?.[0] || null)} />
                 {heroImage && <p className="text-xs text-muted-foreground">{heroImage.name} · {(heroImage.size / 1024 / 1024).toFixed(1)} MB</p>}
-                <Button onClick={saveHero} disabled={!heroImage || savingHero} className="w-full sm:w-auto"><Upload className="h-4 w-4 mr-2" /> {savingHero ? "Uploading..." : "Upload homepage image"}</Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={saveHero} disabled={!heroImage || savingHero} className="w-full sm:w-auto"><Upload className="h-4 w-4 mr-2" /> {savingHero ? "Saving..." : "Upload homepage image"}</Button>
+                  <Button type="button" variant="outline" onClick={resetHero} disabled={savingHero || !settingsQuery.data?.home_hero_image}>Remove custom image</Button>
+                </div>
               </CardContent></Card>
             <Card className="border-border/60 shadow-sm"><CardHeader><CardTitle className="font-serif text-lg text-primary">Image guidelines</CardTitle></CardHeader><CardContent className="space-y-4 text-sm text-muted-foreground"><div className="flex gap-3"><ImagePlus className="h-5 w-5 text-primary shrink-0" /><p>Use a landscape exterior photograph with the entrance clearly visible. The current original hero photo has been restored.</p></div><div className="flex gap-3"><Camera className="h-5 w-5 text-primary shrink-0" /><p>Room photos can be replaced individually from the Rooms tab. The new image is stored in Supabase Storage and its URL is saved with the room record.</p></div><div className="flex gap-3"><ShieldCheck className="h-5 w-5 text-primary shrink-0" /><p>Only an authenticated administrator can upload or change website images.</p></div></CardContent></Card>
           </div>
@@ -214,7 +234,8 @@ export default function Admin() {
           <label className="block space-y-1.5 text-sm font-medium">Description<textarea className="w-full rounded-md border bg-white p-3 min-h-24" value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})} /></label>
           <label className="block space-y-1.5 text-sm font-medium">Amenities <span className="font-normal text-muted-foreground">(comma separated)</span><Input value={draft.amenities} onChange={e=>setDraft({...draft,amenities:e.target.value})} /></label>
           <div className="rounded-xl border border-dashed p-4 space-y-3"><div><p className="text-sm font-semibold">Room photo gallery</p><p className="text-xs text-muted-foreground mt-1">Upload up to 10 JPG, PNG or WebP photographs. Maximum 8 MB per image.</p></div>
-            {editingRoom && <div className="flex gap-2 overflow-x-auto">{getRoomImages(editingRoom).map((image,index)=><img key={image} src={image} alt={"Current room view " + (index + 1)} className="h-24 w-32 shrink-0 object-cover rounded-lg" />)}</div>}
+            {editingRoom && <div className="flex gap-3 overflow-x-auto pb-1">{currentRoomImages.map((image,index)=><div key={image} className="relative shrink-0"><img src={image} alt={"Current room view " + (index + 1)} className="h-24 w-32 object-cover rounded-lg" /><button type="button" onClick={()=>setCurrentRoomImages(images=>images.filter((_,i)=>i!==index))} className="absolute -right-2 -top-2 h-7 w-7 rounded-full bg-slate-900 text-white shadow flex items-center justify-center" aria-label={"Remove room photograph " + (index + 1)}>×</button></div>)}</div>}
+            {editingRoom && currentRoomImages.length === 0 && <p className="text-xs text-muted-foreground">No custom room photographs selected. The website will use its standard fallback image for this room.</p>}
             {editingRoom && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={replaceRoomGallery} onChange={e=>setReplaceRoomGallery(e.target.checked)} className="h-4 w-4 accent-primary" /> Replace the current gallery instead of adding to it</label>}
             <Input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>setRoomImages(Array.from(e.target.files || []).slice(0,10))} />
             <p className="text-xs text-muted-foreground">{roomImages.length ? roomImages.length + " new photograph(s) selected. " + (editingRoom && !replaceRoomGallery ? "They will be added to the existing gallery." : "They will become the new gallery.") : "Choose photographs to add or replace the current gallery."}</p></div>
