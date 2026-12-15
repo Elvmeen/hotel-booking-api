@@ -70,8 +70,10 @@ export default function RoomDetail() {
     to: readDraft("check_out"),
   }));
   const [guests, setGuests] = useState(() => {
-    try { return JSON.parse(sessionStorage.getItem(`grandpalais-booking-${id}`) || "{}").guests || "1"; }
-    catch { return "1"; }
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(`grandpalais-booking-${id}`) || "{}");
+      return saved.guests || new URLSearchParams(window.location.search).get("capacity") || "1";
+    } catch { return new URLSearchParams(window.location.search).get("capacity") || "1"; }
   });
   const [specialRequests, setSpecialRequests] = useState(() => {
     try { return JSON.parse(sessionStorage.getItem(`grandpalais-booking-${id}`) || "{}").specialRequests || ""; }
