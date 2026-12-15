@@ -47,6 +47,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 <Link href="/dashboard" className="text-sm font-medium hover:text-accent transition-colors" data-testid="nav-dashboard">
                   My Bookings
                 </Link>
+                <Link href="/profile" className="text-sm font-medium hover:text-accent transition-colors">Profile</Link>
                 {user?.role === "admin" && user?.portal === "admin" && (
                   <Link href="/admin" className="text-sm font-medium text-amber-600 hover:text-amber-700 transition-colors" data-testid="nav-admin">
                     Admin Panel
@@ -80,8 +81,10 @@ export function Layout({ children }: { children: ReactNode }) {
           <nav className="container mx-auto flex flex-col gap-1">
             {currencySelector && <div className="px-3 py-2 flex items-center justify-between"><span className="text-sm text-muted-foreground">Display currency</span>{currencySelector}</div>}
             <Link href="/rooms" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-muted">Rooms &amp; Suites</Link>
+            <Link href="/contact" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-muted">Contact us</Link>
             {isAuthenticated ? <>
               <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-muted">My Bookings</Link>
+              <Link href="/profile" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-muted">My Profile</Link>
               {user?.role === "admin" && user?.portal === "admin" && <Link href="/admin" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-semibold text-amber-700 hover:bg-muted">Admin Panel</Link>}
               <div className="mt-2 border-t border-border pt-3">
                 <p className="px-3 pb-2 text-xs text-muted-foreground">Signed in as {user?.name}</p>
@@ -108,9 +111,9 @@ export function Layout({ children }: { children: ReactNode }) {
             </p>
           </div>
           <div className="text-sm text-muted-foreground text-center md:text-right">
-            <p>&copy; {new Date().getFullYear()} Grand Palais Hotel.</p>
+            <Link href="/contact" className="font-medium text-primary hover:underline">Contact us</Link>
+            <p className="mt-2">&copy; {new Date().getFullYear()} Grand Palais Hotel.</p>
             <p className="mt-1">All rights reserved.</p>
-            <p className="mt-1 text-xs"><a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">Exchange rates by ExchangeRate-API</a></p>
           </div>
         </div>
       </footer>
