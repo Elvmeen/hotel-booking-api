@@ -38,7 +38,7 @@ export default function Login() {
       const result = await api.login(data.email, data.password);
       login(result.token, result.user);
       toast({ title: "Welcome back!", description: `Good to see you, ${result.user.name}.` });
-      setLocation("/dashboard");
+      setLocation(result.user.role === "admin" ? "/admin" : "/dashboard");
     } catch (err: any) {
       toast({
         variant: "destructive",
