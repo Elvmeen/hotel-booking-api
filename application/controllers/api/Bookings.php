@@ -137,7 +137,7 @@ class Bookings extends Base_api
         }
 
         $room = $this->Room_model->find((int) $data['room_id']);
-        if (!$room || !in_array($room['status'], ['available', 'active'], true)) {
+        if (!$room || $room['status'] !== 'available') {
             $this->respond_error('This room is not available.', 409);
         }
         $guestCount = max(1, (int) ($data['guests'] ?? 1));
