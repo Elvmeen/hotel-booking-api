@@ -112,6 +112,13 @@ class Rooms extends Base_api
 
         $data = $this->get_json_body();
 
+        if (isset($data['type']) && (!is_string($data['type']) || trim($data['type']) === '' || strlen(trim($data['type'])) > 100)) {
+            $this->respond_validation_error(['type' => 'Room type must be a valid name of 100 characters or fewer']);
+        }
+        if (isset($data['status']) && !in_array($data['status'], ['active', 'available', 'occupied', 'maintenance', 'inactive'], true)) {
+            $this->respond_validation_error(['status' => 'Invalid room status']);
+        }
+
         if (isset($data['room_number']) && $data['room_number'] !== $room['room_number']) {
             if ($this->Room_model->room_number_exists($data['room_number'], $id)) {
                 $this->respond_error('Room number already exists', 409);
@@ -157,8 +164,8 @@ class Rooms extends Base_api
 
         if ($require_all && empty($data['type'])) {
             $errors['type'] = 'Room type is required';
-        } elseif (!empty($data['type']) && !in_array($data['type'], ['single', 'double', 'suite', 'deluxe', 'presidential'], true)) {
-            $errors['type'] = 'Invalid room type';
+        } elseif (isset($data['type']) && (!is_string($data['type']) || strlen(trim($data['type'])) > 100)) {
+            $errors['type'] = 'Room type must be a valid name of 100 characters or fewer';
         }
 
         if ($require_all && empty($data['price_per_night'])) {
@@ -171,6 +178,10 @@ class Rooms extends Base_api
             $errors['capacity'] = 'Capacity must be at least 1';
         }
 
+        if (isset($data['status']) && !in_array($data['status'], ['active', 'available', 'occupied', 'maintenance', 'inactive'], true)) {
+            $errors['status'] = 'Invalid room status';
+        }
+
         return $errors;
     }
 
@@ -178,7 +189,7 @@ class Rooms extends Base_api
     {
         return [
             'room_number'    => trim($data['room_number']),
-            'type'           => $data['type'],
+            'type'           => trim((string) $data['type']),
             'floor'          => (int) ($data['floor'] ?? 1),
             'capacity'       => (int) ($data['capacity'] ?? 2),
             'price_per_night' => (float) $data['price_per_night'],
