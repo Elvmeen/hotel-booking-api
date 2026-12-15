@@ -26,7 +26,7 @@ export default function Rooms() {
   
   const [typeFilter, setTypeFilter] = useState("all");
   const [capacityFilter, setCapacityFilter] = useState(initialCapacity);
-  const [priceRange, setPriceRange] = useState([Number.MAX_SAFE_INTEGER]); // Max price in base currency
+  const [priceRange, setPriceRange] = useState([1000]); // Max price in base currency
   const [checkIn, setCheckIn] = useState(searchParams.get("check_in") || "");
   const [checkOut, setCheckOut] = useState(searchParams.get("check_out") || "");
   const { data: currencySettings } = useQuery({ queryKey: ["currency-settings"], queryFn: api.getCurrencySettings });
@@ -52,8 +52,8 @@ export default function Rooms() {
   const maxCataloguePrice = Math.max(0, ...(rooms || []).map((room: any) => Number(room.price_per_night) || 0));
   const maxFilterPrice = Math.max(1000, Math.ceil(maxCataloguePrice / 1000) * 1000);
   useEffect(() => {
-    if (maxCataloguePrice > 0 && priceRange[0] === Number.MAX_SAFE_INTEGER) setPriceRange([maxFilterPrice]);
-  }, [maxCataloguePrice, maxFilterPrice, priceRange]);
+    if (rooms?.length && priceRange[0] === 1000) setPriceRange([maxFilterPrice]);
+  }, [rooms, maxCataloguePrice, maxFilterPrice, priceRange]);
 
   const filteredRooms = useMemo(() => {
     if (!sourceRooms) return [];
