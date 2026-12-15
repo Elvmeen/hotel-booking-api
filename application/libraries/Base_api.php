@@ -123,7 +123,8 @@ class Base_api extends CI_Controller
             $this->respond_unauthorized('This account is suspended.');
         }
 
-        $user['portal'] = ($payload['portal'] ?? (($user['role'] ?? '') === 'admin' ? 'admin' : 'customer')) === 'admin' ? 'admin' : 'customer';
+        $user['portal'] = ($payload['portal'] ?? 'customer') === 'admin' ? 'admin' : 'customer';
+        if ($user['portal'] === 'customer') unset($user['admin_permissions']);
         $this->auth_user = $user;
     }
 
