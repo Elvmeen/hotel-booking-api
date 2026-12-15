@@ -20,7 +20,7 @@ export function Layout({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     const enabled = currencySettings?.enabled_currencies || [];
-    if (enabled.length && !enabled.includes(currency)) { setCurrency(currencySettings.base_currency); setSelectedCurrency(currencySettings.base_currency); }
+    if (currencySettings && enabled.length && !enabled.includes(currency)) { setCurrency(currencySettings.base_currency); setSelectedCurrency(currencySettings.base_currency); }
   }, [currencySettings?.enabled_currencies?.join("|")]);
   const currencySelector = currencySettings?.enabled_currencies?.length ? <Select value={currency} onValueChange={value => { setCurrency(value); setSelectedCurrency(value); }}><SelectTrigger className="h-9 w-[104px] text-xs" aria-label="Display currency"><SelectValue /></SelectTrigger><SelectContent>{currencySettings.enabled_currencies.map(code => <SelectItem key={code} value={code}>{code}</SelectItem>)}</SelectContent></Select> : null;
 
