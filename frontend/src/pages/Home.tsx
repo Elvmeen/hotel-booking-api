@@ -40,7 +40,7 @@ export default function Home() {
   return (
     <div className="flex flex-col min-h-screen">
       <section className="relative min-h-[760px] h-[88vh] w-full flex items-center justify-center overflow-hidden">
-        <img src={heroImage} alt="Grand Palais hotel exterior" className="absolute inset-0 z-0 h-full w-full object-cover object-center" />
+        <img src={heroImage} alt="Grand Palais hotel exterior" fetchPriority="high" onError={event => { if (event.currentTarget.src !== DEFAULT_HERO) event.currentTarget.src = DEFAULT_HERO; }} className="absolute inset-0 z-0 h-full w-full object-cover object-center" />
         <div className="absolute inset-0 z-[1] bg-gradient-to-b from-slate-950/55 via-slate-950/45 to-slate-950/70" />
         <div className="container relative z-10 mx-auto px-4 flex flex-col items-center text-center pt-20">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: "easeOut" }}>
