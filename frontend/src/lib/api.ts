@@ -37,6 +37,8 @@ export interface User {
   id: number; name: string; email: string; phone: string | null; role: string;
   status: string; created_at: string; updated_at: string;
 }
+export interface ManagedUser extends User {}
+
 export interface Booking {
   id: number; booking_reference: string; user_id: number; room_id: number;
   check_in: string; check_out: string; nights: number; guests: number;
@@ -172,6 +174,19 @@ export const api = {
     finally { clearToken(); }
   },
   getMe: async (): Promise<User> => readJson<User>(await authFetch('/api/auth/me')),
+  getUsers: async (params?: Record<string, string>): Promise<ManagedUser[]> => {
+    const query = params ? `?${new URLSearchParams(params).toString()}` : '?per_page=100';
+    const data = await readJson<{ users: ManagedUser[] }>(await authFetch(`/api/users${query}`));
+    return data.users || [];
+  },
+  updateUser: async (id: number, patch: Partial<Pick<ManagedUser, 'role' | 'status' | 'name' | 'phone'>>): Promise<ManagedUser> =>
+    readJson<ManagedUser>(await authFetch(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify(patch) })),
+  getAvailableRooms: async (checkIn: string, checkOut: string, type = ''): Promise<Room[]> => {
+    const params = new URLSearchParams({ check_in: checkIn, check_out: checkOut });
+    if (type) params.set('type', type);
+    const data = await readJson<{ rooms: Room[] }>(await fetch(`${API_BASE_URL}/api/rooms/available?${params.toString()}`));
+    return data.rooms || [];
+  },
   getMyBookings: async (): Promise<Booking[]> => {
     const data = await readJson<{ bookings: Booking[] }>(await authFetch('/api/bookings?per_page=100'));
     return data.bookings || [];
