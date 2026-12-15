@@ -106,6 +106,16 @@ export default function Admin() {
   const totalRevenue = bookings.filter(b => b.status !== "cancelled").reduce((sum, b) => sum + Number(b.total_price || 0), 0);
   const pendingCount = bookings.filter(b => b.status === "pending").length;
   const availableCount = rooms.filter(r => r.status === "available" || r.status === "active").length;
+  const todayKey = format(new Date(), "yyyy-MM-dd");
+  const monthKey = todayKey.slice(0, 7);
+  const yearKey = todayKey.slice(0, 4);
+  const confirmedBookings = bookings.filter(b => b.status === "confirmed");
+  const revenueToday = confirmedBookings.filter(b => String(b.check_in).slice(0, 10) === todayKey).reduce((sum, b) => sum + Number(b.total_price || 0), 0);
+  const revenueMonth = confirmedBookings.filter(b => String(b.check_in).slice(0, 7) === monthKey).reduce((sum, b) => sum + Number(b.total_price || 0), 0);
+  const revenueYear = confirmedBookings.filter(b => String(b.check_in).slice(0, 4) === yearKey).reduce((sum, b) => sum + Number(b.total_price || 0), 0);
+  const bookingsCreatedToday = bookings.filter(b => String(b.created_at || "").slice(0, 10) === todayKey).length;
+  const statusCounts = ["pending", "confirmed", "cancelled", "checked_in", "checked_out"].map(status => ({ status, count: bookings.filter(b => b.status === status).length }));
+  const recentBookings = [...bookings].sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()).slice(0, 10);
   const filteredBookings = useMemo(() => bookings.filter(b => {
     const q = search.toLowerCase();
     const matchesText = !q || [b.booking_reference, b.guest_name, b.guest_email, b.room_number].some(v => String(v || "").toLowerCase().includes(q));
@@ -232,8 +242,14 @@ export default function Admin() {
         <StatCard icon={DollarSign} label="Revenue booked" value={`$${totalRevenue.toLocaleString("en-US", { maximumFractionDigits: 0 })}`} note="Excluding cancelled reservations" />
         <StatCard icon={CalendarRange} label="Reservations" value={bookings.length} note={`${pendingCount} awaiting review`} />
         <StatCard icon={BedDouble} label="Available rooms" value={availableCount} note={`Across ${rooms.length} room records`} />
-        <StatCard icon={Users} label="Guests" value={new Set(bookings.map(b => b.user_id)).size} note="Guests with reservations" />
+        <StatCard icon={Users} label="Registered users" value={usersQuery.isError ? "—" : users.length} note="All registered accounts" />
       </div>
+
+      {canViewBookings && <div className="grid lg:grid-cols-2 gap-3 md:gap-5 mt-5">
+        <Card className="border-border/60 shadow-sm"><CardHeader className="pb-3"><CardTitle className="font-serif text-lg text-primary">Booking status</CardTitle><p className="text-xs text-muted-foreground">{bookings.length} total reservations, {bookingsCreatedToday} created today.</p></CardHeader><CardContent className="grid grid-cols-2 sm:grid-cols-3 gap-3">{statusCounts.map(item=><div key={item.status} className="rounded-xl bg-muted/40 p-3"><p className="text-[11px] uppercase tracking-wide text-muted-foreground">{item.status.replace("_"," ")}</p><p className="text-2xl font-semibold text-primary mt-1 tabular-nums">{item.count}</p></div>)}</CardContent></Card>
+        <Card className="border-border/60 shadow-sm"><CardHeader className="pb-3"><CardTitle className="font-serif text-lg text-primary">Revenue overview</CardTitle><p className="text-xs text-muted-foreground">Confirmed reservations, grouped by check-in date.</p></CardHeader><CardContent className="grid grid-cols-3 gap-3"><div className="rounded-xl bg-muted/40 p-3"><p className="text-[11px] uppercase tracking-wide text-muted-foreground">Today</p><p className="text-lg sm:text-xl font-semibold text-primary mt-1 tabular-nums">${revenueToday.toLocaleString("en-US",{maximumFractionDigits:0})}</p></div><div className="rounded-xl bg-muted/40 p-3"><p className="text-[11px] uppercase tracking-wide text-muted-foreground">This month</p><p className="text-lg sm:text-xl font-semibold text-primary mt-1 tabular-nums">${revenueMonth.toLocaleString("en-US",{maximumFractionDigits:0})}</p></div><div className="rounded-xl bg-muted/40 p-3"><p className="text-[11px] uppercase tracking-wide text-muted-foreground">This year</p><p className="text-lg sm:text-xl font-semibold text-primary mt-1 tabular-nums">${revenueYear.toLocaleString("en-US",{maximumFractionDigits:0})}</p></div></CardContent></Card>
+      </div>}
+      {canViewBookings && <Card className="mt-5 border-border/60 shadow-sm"><CardHeader className="pb-3"><div className="flex items-center justify-between gap-3"><div><CardTitle className="font-serif text-lg text-primary">Recent bookings</CardTitle><p className="text-xs text-muted-foreground mt-1">The latest ten reservation records.</p></div><Button size="sm" variant="outline" onClick={()=>setActiveTab("bookings")}>View all</Button></div></CardHeader><CardContent className="p-0"><div className="overflow-x-auto"><table className="w-full min-w-[680px] text-sm"><thead className="bg-muted/40 text-[11px] uppercase tracking-wide text-muted-foreground"><tr>{["Reference","Guest","Room","Check-in","Total","Status"].map(label=><th key={label} className="px-4 py-3 text-left">{label}</th>)}</tr></thead><tbody className="divide-y divide-border/50">{recentBookings.length ? recentBookings.map(b=><tr key={b.id}><td className="px-4 py-3 font-mono text-xs">{b.booking_reference}</td><td className="px-4 py-3"><p className="font-medium">{b.guest_name || "Guest"}</p><p className="text-xs text-muted-foreground">{b.guest_email}</p></td><td className="px-4 py-3">{b.room_number || "—"} <span className="text-xs text-muted-foreground">{b.room_type || ""}</span></td><td className="px-4 py-3 text-xs">{b.check_in ? format(new Date(b.check_in), "MMM d, yyyy") : "—"}</td><td className="px-4 py-3 font-semibold">${Number(b.total_price).toLocaleString()}</td><td className="px-4 py-3"><StatusPill status={b.status} /></td></tr>) : <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">No bookings yet.</td></tr>}</tbody></table></div></CardContent></Card>}
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="h-auto flex flex-wrap justify-start gap-1 bg-white border border-border/70 p-1.5 rounded-xl shadow-sm">
