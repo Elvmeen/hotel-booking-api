@@ -79,7 +79,7 @@ export default function Admin() {
     mutationFn: async () => {
       const payload = {
         room_number: draft.room_number.trim(), type: draft.type.trim(), floor: Number(draft.floor),
-        capacity: Number(draft.capacity), price_per_night: Number(draft.price_per_night),
+        capacity: Number(draft.capacity), price_per_night: draft.price_per_night.trim(),
         description: draft.description.trim(), amenities: draft.amenities.trim(), status: draft.status,
       };
       let saved: Room;
