@@ -76,6 +76,13 @@ class Rooms extends Base_api
             $this->respond_error('check_out must be after check_in');
         }
 
+        $modeRow = $this->db->select('setting_value')->where('setting_key', 'availability_mode')->get('site_settings')->row_array();
+        $availabilityMode = (string)($modeRow['setting_value'] ?? 'standard');
+        if (in_array($availabilityMode, ['semi_safe', 'safe'], true)
+            && (empty($this->auth_user) || ($this->auth_user['role'] ?? '') !== 'admin')) {
+            $this->respond_success(['rooms' => [], 'check_in' => $check_in, 'check_out' => $check_out, 'availability_hidden' => true]);
+        }
+
         $rooms = $this->Room_model->available($check_in, $check_out, $type);
         $this->respond_success(['rooms' => $rooms, 'check_in' => $check_in, 'check_out' => $check_out]);
     }
