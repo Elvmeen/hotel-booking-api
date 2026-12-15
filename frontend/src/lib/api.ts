@@ -231,8 +231,8 @@ export const api = {
     } while (page <= lastPage);
     return all;
   },
-  createBooking: async (data: { room_id: number; check_in: string; check_out: string; guests: number; special_requests?: string }): Promise<Booking> =>
-    readJson<Booking>(await authFetch('/api/bookings', { method: 'POST', body: JSON.stringify(data) })),
+  createBooking: async (data: { room_id: number; check_in: string; check_out: string; guests: number; special_requests?: string; payment_mode?: 'demo_success' | 'demo_fail' }): Promise<{ booking: Booking; payment: { amount: string; currency: string; method: string; status: string; transaction_ref: string; is_demo: boolean }; receipt: { reference: string; amount: string; currency: string } }> =>
+    readJson(await authFetch('/api/bookings/checkout', { method: 'POST', body: JSON.stringify(data) })),
   updateBooking: async (id: number, patch: Partial<Pick<Booking, 'status' | 'notes'>>): Promise<void> => {
     await readJson(await authFetch(`/api/bookings/${id}`, { method: 'PUT', body: JSON.stringify(patch) }));
   },
