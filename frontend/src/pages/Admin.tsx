@@ -1,19 +1,16 @@
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { motion } from "framer-motion";
 import { format } from "date-fns";
 import {
-  LayoutDashboard, BedDouble, CalendarRange, DollarSign, CheckCircle2, XCircle,
-  Clock, Search, LogOut, Home, ImagePlus, Upload, Pencil, Plus, ExternalLink,
-  ShieldCheck, RefreshCw, Users, Camera, Hotel, ArrowUpRight
+  BedDouble, CalendarRange, DollarSign, Search, LogOut, Home, ImagePlus,
+  Upload, Pencil, Plus, ExternalLink, ShieldCheck, RefreshCw, Users, Camera, Hotel
 } from "lucide-react";
 import { api, Booking, Room, getRoomImage, getRoomImages } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
