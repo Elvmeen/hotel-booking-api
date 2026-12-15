@@ -220,7 +220,7 @@ export default function Admin() {
   };
 
   if (!authLoading && !isAuthenticated) { setLocation("/admin/login"); return null; }
-  if (!authLoading && user && user.role !== "admin") return <div className="min-h-[70vh] flex flex-col items-center justify-center text-center px-4">
+  if (!authLoading && user && (user.role !== "admin" || user.portal === "customer")) return <div className="min-h-[70vh] flex flex-col items-center justify-center text-center px-4">
     <ShieldCheck className="h-14 w-14 text-muted-foreground/30 mb-4" /><h2 className="font-serif text-3xl font-bold text-primary mb-2">Access restricted</h2>
     <p className="text-muted-foreground mb-6">This area is reserved for hotel administrators.</p><Button onClick={() => setLocation("/dashboard")}>Go to my bookings</Button>
   </div>;
