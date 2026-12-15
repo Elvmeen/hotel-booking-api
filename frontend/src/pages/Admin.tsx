@@ -88,6 +88,8 @@ export default function Admin() {
   const [publicContactEmail, setPublicContactEmail] = useState("");
   const [publicContactPhone, setPublicContactPhone] = useState("");
   const [publicContactAddress, setPublicContactAddress] = useState("");
+  const [publicContactLatitude, setPublicContactLatitude] = useState("");
+  const [publicContactLongitude, setPublicContactLongitude] = useState("");
   const [availabilityMode, setAvailabilityMode] = useState("standard");
   const [offerRoomSelections, setOfferRoomSelections] = useState<Record<number, string>>({});
   const [baseCurrency, setBaseCurrency] = useState("NGN");
@@ -129,7 +131,7 @@ export default function Admin() {
   if (inventoryCheckIn && inventoryCheckOut && inventoryCheckOut > inventoryCheckIn && !availabilityQuery.isError) { const availableIds = new Set(availableForDates.map(room => String(room.id))); rooms.forEach(room => { if (String(room.status).toLowerCase() === "inactive") return; const stats = inventoryByType[room.type || "Uncategorised"]; if (!stats) return; if (availableIds.has(String(room.id))) stats.available += 1; else if (String(room.status).toLowerCase() === "maintenance") stats.unavailable += 1; }); Object.values(inventoryByType).forEach(stats => { stats.booked = Math.max(0, stats.total - stats.available - stats.unavailable); }); }
   const heroGallery = (() => { try { const parsed = JSON.parse(settingsQuery.data?.home_hero_images || "[]"); if (Array.isArray(parsed) && parsed.length) return parsed.filter((value: unknown) => typeof value === "string"); } catch { /* Use the legacy single-image setting. */ } return settingsQuery.data?.home_hero_image ? [settingsQuery.data.home_hero_image] : [DEFAULT_HERO]; })();
   const heroCurrent = heroGallery[0] || DEFAULT_HERO;
-  useEffect(() => { if (settingsQuery.data) { setNotificationsEnabled(settingsQuery.data.admin_email_notifications !== "false"); setNotificationEmail(settingsQuery.data.admin_notification_email || ""); setPublicContactEmail(settingsQuery.data.public_contact_email || ""); setPublicContactPhone(settingsQuery.data.public_contact_phone || ""); setPublicContactAddress(settingsQuery.data.public_contact_address || ""); setAvailabilityMode(settingsQuery.data.availability_mode || "standard"); } }, [settingsQuery.data]);
+  useEffect(() => { if (settingsQuery.data) { setNotificationsEnabled(settingsQuery.data.admin_email_notifications !== "false"); setNotificationEmail(settingsQuery.data.admin_notification_email || ""); setPublicContactEmail(settingsQuery.data.public_contact_email || ""); setPublicContactPhone(settingsQuery.data.public_contact_phone || ""); setPublicContactAddress(settingsQuery.data.public_contact_address || ""); setPublicContactLatitude(settingsQuery.data.public_contact_latitude || ""); setPublicContactLongitude(settingsQuery.data.public_contact_longitude || ""); setAvailabilityMode(settingsQuery.data.availability_mode || "standard"); } }, [settingsQuery.data]);
   useEffect(() => { if (currencyQuery.data) { setBaseCurrency(currencyQuery.data.base_currency || "NGN"); setEnabledCurrencies(currencyQuery.data.enabled_currencies || [currencyQuery.data.base_currency || "NGN"]); setCustomCurrencyRates(Object.fromEntries(Object.entries(currencyQuery.data.custom_rates || {}).map(([key, value]) => [key, String(value)]))); } }, [currencyQuery.data]);
   const baseCurrencyCode = currencyQuery.data?.base_currency || "USD";
   const bookingValueInBase = (booking: any) => {
@@ -324,7 +326,9 @@ export default function Admin() {
       await api.updateSiteSettings({
         public_contact_email: publicContactEmail.trim(),
         public_contact_phone: publicContactPhone.trim(),
-        public_contact_address: publicContactAddress.trim()
+        public_contact_address: publicContactAddress.trim(),
+        public_contact_latitude: publicContactLatitude.trim(),
+        public_contact_longitude: publicContactLongitude.trim()
       });
       await queryClient.invalidateQueries({ queryKey: ["admin-site-settings"] });
       await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
@@ -459,6 +463,8 @@ export default function Admin() {
               <div className="space-y-1"><label className="text-sm font-medium" htmlFor="public-contact-email">Public email address</label><Input id="public-contact-email" type="email" placeholder="hotel@example.com" value={publicContactEmail} onChange={e => setPublicContactEmail(e.target.value)} /></div>
               <div className="space-y-1"><label className="text-sm font-medium" htmlFor="public-contact-phone">Public phone number</label><Input id="public-contact-phone" type="tel" placeholder="+234..." value={publicContactPhone} onChange={e => setPublicContactPhone(e.target.value)} /></div>
               <div className="space-y-1"><label className="text-sm font-medium" htmlFor="public-contact-address">Hotel address</label><Input id="public-contact-address" placeholder="Street, city, state" value={publicContactAddress} onChange={e => setPublicContactAddress(e.target.value)} /></div>
+              <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1"><label className="text-sm font-medium" htmlFor="public-contact-latitude">Google Maps latitude</label><Input id="public-contact-latitude" type="number" step="any" min="-90" max="90" placeholder="e.g. 9.896..." value={publicContactLatitude} onChange={e => setPublicContactLatitude(e.target.value)} /></div><div className="space-y-1"><label className="text-sm font-medium" htmlFor="public-contact-longitude">Google Maps longitude</label><Input id="public-contact-longitude" type="number" step="any" min="-180" max="180" placeholder="e.g. 8.858..." value={publicContactLongitude} onChange={e => setPublicContactLongitude(e.target.value)} /></div></div>
+              <p className="text-xs text-muted-foreground">Enter the property pin coordinates from Google Maps. The Contact Us page and footer map will use this exact location.</p>
               <Button onClick={savePublicContact} disabled={savingHero}>Save public contact details</Button>
             </CardContent>
           </Card>
