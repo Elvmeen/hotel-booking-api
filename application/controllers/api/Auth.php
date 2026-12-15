@@ -104,6 +104,19 @@ class Auth extends Base_api
             $this->respond_success(null, $genericMessage);
         }
 
+        // Hash the caller IP before storing it. Limit sends across accounts from one IP.
+        $requestIp = (string) $this->input->ip_address();
+        $requestIpHash = hash_hmac('sha256', $requestIp, (string) $this->config->item('encryption_key'));
+        $ipRecent = $this->db->query(
+            "SELECT COUNT(*) AS total FROM password_reset_tokens
+             WHERE request_ip_hash = ? AND created_at > NOW() - INTERVAL '15 minutes'",
+            [$requestIpHash]
+        )->row_array();
+
+        if ((int) ($ipRecent['total'] ?? 0) >= 10) {
+            $this->respond_success(null, $genericMessage);
+        }
+
         // Limit recovery requests to three per account in a rolling 15-minute window.
         $recent = $this->db->query(
             "SELECT COUNT(*) AS total FROM password_reset_tokens
@@ -127,6 +140,7 @@ class Auth extends Base_api
         $this->db->insert('password_reset_tokens', [
             'user_id' => (int) $user['id'],
             'token_hash' => $tokenHash,
+            'request_ip_hash' => $requestIpHash,
             'expires_at' => date('Y-m-d H:i:sP', time() + 1800),
             'created_at' => date('Y-m-d H:i:sP'),
         ]);
