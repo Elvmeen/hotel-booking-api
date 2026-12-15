@@ -44,7 +44,7 @@ export default function ForgotPassword({ adminMode = false }: { adminMode?: bool
             {submitted ? (
               <div className="space-y-4">
                 <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm text-foreground">
-                  If an active account uses <strong>{email}</strong>, a password reset link will be sent shortly. Check your inbox and spam folder.
+                  If an active {adminMode ? "administrator" : "customer"} account uses <strong>{email}</strong>, a password reset link will be sent shortly. Check your inbox and spam folder.
                 </div>
                 <Button variant="outline" className="w-full" onClick={() => setSubmitted(false)}>Try another email</Button>
               </div>
