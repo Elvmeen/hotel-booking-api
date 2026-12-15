@@ -6,7 +6,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 | Base Site URL
 |--------------------------------------------------------------------------
 | Leave blank â CodeIgniter auto-detects the URL.
-| This works correctly on Render, localhost, and any other host.
+| This works correctly on Vercel and localhost.
 */
 
 $config['base_url'] = getenv('APP_URL') ?: '';
