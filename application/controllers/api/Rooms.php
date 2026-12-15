@@ -119,13 +119,20 @@ class Rooms extends Base_api
             $this->respond_validation_error(['status' => 'Invalid room status']);
         }
 
+        if (isset($data['images'])) {
+            if (!is_array($data['images']) || count($data['images']) > 10) $this->respond_validation_error(['images' => 'Provide up to 10 image URLs.']);
+            foreach ($data['images'] as $image) {
+                if (!is_string($image) || !filter_var($image, FILTER_VALIDATE_URL) || stripos($image, 'https://') !== 0) $this->respond_validation_error(['images' => 'Room images must use valid HTTPS URLs.']);
+            }
+        }
+
         if (isset($data['room_number']) && $data['room_number'] !== $room['room_number']) {
             if ($this->Room_model->room_number_exists($data['room_number'], $id)) {
                 $this->respond_error('Room number already exists', 409);
             }
         }
 
-        $allowed = ['room_number', 'type', 'floor', 'capacity', 'price_per_night', 'description', 'amenities', 'status', 'image_url'];
+        $allowed = ['room_number', 'type', 'floor', 'capacity', 'price_per_night', 'description', 'amenities', 'status', 'image_url', 'images'];
         $update  = array_intersect_key($data, array_flip($allowed));
 
         if (empty($update)) {
@@ -197,6 +204,7 @@ class Rooms extends Base_api
             'amenities'      => $data['amenities']   ?? '',
             'status'         => $data['status']      ?? 'active',
             'image_url'      => $data['image_url']   ?? '',
+            'images'         => $data['images']      ?? [],
         ];
     }
 }
