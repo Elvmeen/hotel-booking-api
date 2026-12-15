@@ -56,6 +56,7 @@ export interface Booking {
   special_requests: string; notes: string | null; created_at: string; updated_at: string;
   guest_name: string; guest_email: string; room_number: string; room_type: string;
   price_per_night: string;
+  payment_status?: string | null; payment_method?: string | null; payment_reference?: string | null;
 }
 
 const roomImageFallbacks: Record<string, string> = {
