@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
-const DEFAULT_HERO = "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1920&q=85";
+const DEFAULT_HERO = "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1920&q=80";
 
 export default function Home() {
   const [, setLocation] = useLocation();
