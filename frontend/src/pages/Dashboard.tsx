@@ -83,7 +83,7 @@ function BookingCard({ booking, onCancel, onExtend }: { booking: Booking; onCanc
               <StatusBadge status={booking.status} />
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-4">
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Check-in</p>
                 <div className="flex items-center gap-1.5 text-sm font-medium">
@@ -108,6 +108,10 @@ function BookingCard({ booking, onCancel, onExtend }: { booking: Booking; onCanc
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Total</p>
                 <p className="text-sm font-bold text-primary">${booking.total_price}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Payment</p>
+                <p className={`text-sm font-semibold ${booking.payment_status === "completed" ? "text-emerald-700" : "text-amber-700"}`}>{booking.payment_status === "completed" ? (String(booking.payment_reference || "").startsWith("DEMO-") ? "Demo paid" : "Paid") : "Unpaid"}</p>
               </div>
             </div>
 
