@@ -1,54 +1,50 @@
 # Grand Palais Hotel Booking — Frontend
 
-A beautiful, fully functional React + Vite hotel booking frontend for the Grand Palais Hotel.
+The guest-facing hotel booking website, built with React, TypeScript, and Vite.
 
-## Tech Stack
-
-- React 19 + Vite 7
-- TypeScript
-- Tailwind CSS v4
-- shadcn/ui components
-- TanStack Query (data fetching)
-- Wouter (routing)
-- Framer Motion (animations)
-- React Hook Form + Zod (form validation)
+**Live application:** https://grandpalais.vercel.app  
+**Source repository:** https://github.com/Elvmeen/hotel-booking-api
 
 ## Pages
 
-| Route | Description |
-|-------|-------------|
-| `/` | Landing page with hero and room search |
-| `/rooms` | Room listing with filters |
-| `/rooms/:id` | Room detail with booking form |
-| `/login` | Sign in page |
-| `/register` | Create account page |
-| `/dashboard` | My bookings (auth required) |
+| Route | Purpose |
+|---|---|
+| `/` | Hotel landing page |
+| `/rooms` | Browse and filter rooms |
+| `/rooms/:id` | Room details and booking |
+| `/login` | Sign in |
+| `/register` | Create a customer account |
+| `/dashboard` | View and manage bookings |
 
-## Setup
+## Stack
+
+- React 19 and Vite 7
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+- TanStack Query
+- Wouter routing
+- React Hook Form and Zod
+
+## Local development
+
+Requires Node.js 20+ and pnpm.
 
 ```bash
-# Install dependencies (requires pnpm)
 pnpm install
-
-# Start dev server
 pnpm dev
-
-# Build for production
 pnpm build
 ```
 
-## Environment
+## API configuration
 
-The app connects directly to the backend API hosted on Render:
-`https://hotel-booking-api-1-zmcs.onrender.com`
+The default `VITE_API_URL` is an empty string. This makes the frontend call the API on the same hostname:
 
-No environment variables required — the API URL is configured in `src/lib/api.ts`.
+- `GET /api/rooms`
+- `POST /api/auth/login`
+- `POST /api/auth/register`
+- `GET /api/bookings`
 
-## Features
+This is the production configuration on Vercel. Set `VITE_API_URL` only when running the frontend against a separate backend origin.
 
-- Browse all available rooms with real-time data from the API
-- Filter rooms by type, guest capacity, and price
-- View detailed room information with amenities
-- Date picker for booking with automatic price calculation
-- JWT authentication (stored in localStorage)
-- View and cancel your bookings from the dashboard
+Database-backed pages require the backend's `DB_PASS` environment variable to be configured in Vercel.
