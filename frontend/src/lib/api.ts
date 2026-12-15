@@ -94,7 +94,7 @@ const roomImageFallbacks: Record<string, string> = {
 
 export const getRoomImage = (room: Pick<Room, 'type' | 'image_url'>): string => {
   const image = room.image_url?.trim();
-  if (image && (/^https?:\\/\\//i.test(image) || image.startsWith('/'))) return image;
+  if (image && (image.startsWith('http://') || image.startsWith('https://') || image.startsWith('/'))) return image;
   return roomImageFallbacks[room.type.trim().toLowerCase()] ||
     'https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?w=900&q=80';
 };
