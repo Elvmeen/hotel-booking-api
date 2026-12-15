@@ -71,6 +71,7 @@ export interface Room {
   floor: number;
   capacity: number;
   price_per_night: string;
+  currency_code?: string;
   description: string;
   amenities: string;
   images?: string | string[];
@@ -89,6 +90,7 @@ export interface Booking {
   id: number; booking_reference: string; user_id: number; room_id: number;
   check_in: string; check_out: string; nights: number; guests: number;
   total_price: string;
+  currency_code?: string; exchange_rate?: string | number; allocation_status?: string; offer_status?: string; offered_room_id?: number | null;
   status: 'pending' | 'confirmed' | 'checked_in' | 'checked_out' | 'completed' | 'cancelled';
   special_requests: string; notes: string | null; created_at: string; updated_at: string;
   guest_name: string; guest_email: string; room_number: string; room_type: string;
