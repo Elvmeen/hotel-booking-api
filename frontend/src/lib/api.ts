@@ -35,7 +35,7 @@ export interface Room {
 }
 export interface User {
   id: number; name: string; email: string; phone: string | null; role: string;
-  status: string; created_at: string; updated_at: string;
+  status: string; created_at: string; updated_at: string; admin_permissions?: string | Record<string, boolean>;
 }
 export interface ManagedUser extends User {}
 
@@ -187,7 +187,9 @@ export const api = {
     } while (page <= lastPage);
     return all;
   },
-  updateUser: async (id: number, patch: Partial<Pick<ManagedUser, 'role' | 'status' | 'name' | 'phone'>>): Promise<ManagedUser> =>
+  createAdmin: async (data: { name: string; email: string; password: string; admin_permissions: Record<string, boolean> }): Promise<ManagedUser> =>
+    readJson<ManagedUser>(await authFetch('/api/users', { method: 'POST', body: JSON.stringify(data) })),
+  updateUser: async (id: number, patch: Partial<Pick<ManagedUser, 'role' | 'status' | 'name' | 'phone'>> & { admin_permissions?: Record<string, boolean> }): Promise<ManagedUser> =>
     readJson<ManagedUser>(await authFetch(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify(patch) })),
   getAvailableRooms: async (checkIn: string, checkOut: string, type = ''): Promise<Room[]> => {
     const params = new URLSearchParams({ check_in: checkIn, check_out: checkOut });
