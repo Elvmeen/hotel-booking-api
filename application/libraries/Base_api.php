@@ -134,6 +134,33 @@ class Base_api extends CI_Controller
         }
     }
 
+    protected function require_permission(string $permission): void
+    {
+        $this->require_admin();
+        $permissions = $this->auth_user['admin_permissions'] ?? [];
+        if (is_string($permissions)) {
+            $decoded = json_decode($permissions, true);
+            $permissions = is_array($decoded) ? $decoded : [];
+        }
+        if (!is_array($permissions)) $permissions = [];
+        if (!empty($permissions['full_access']) || !empty($permissions[$permission])) return;
+        $this->respond_forbidden('Your administrator account does not have permission to perform this action.');
+    }
+
+    protected function actor_can_grant_permissions(array $requested): bool
+    {
+        $current = $this->auth_user['admin_permissions'] ?? [];
+        if (is_string($current)) {
+            $decoded = json_decode($current, true);
+            $current = is_array($decoded) ? $decoded : [];
+        }
+        if (!empty($current['full_access'])) return true;
+        foreach ($requested as $key => $enabled) {
+            if ($enabled && empty($current[$key])) return false;
+        }
+        return true;
+    }
+
     // -----------------------------------------------------------------------
     // Internals
     // -----------------------------------------------------------------------
