@@ -204,8 +204,17 @@ export const api = {
     return data.rooms || [];
   },
   getMyBookings: async (): Promise<Booking[]> => {
-    const data = await readJson<{ bookings: Booking[] }>(await authFetch('/api/bookings?per_page=100'));
-    return data.bookings || [];
+    const all: Booking[] = [];
+    let page = 1;
+    let lastPage = 1;
+    do {
+      const query = new URLSearchParams({ page: String(page), per_page: "100" });
+      const data = await readJson<{ bookings: Booking[]; pagination?: { last_page?: number } }>(await authFetch(`/api/bookings?${query.toString()}`));
+      all.push(...(data.bookings || []));
+      lastPage = Math.max(1, Number(data.pagination?.last_page || 1));
+      page += 1;
+    } while (page <= lastPage);
+    return all;
   },
   createBooking: async (data: { room_id: number; check_in: string; check_out: string; guests: number; special_requests?: string }): Promise<Booking> =>
     readJson<Booking>(await authFetch('/api/bookings', { method: 'POST', body: JSON.stringify(data) })),
