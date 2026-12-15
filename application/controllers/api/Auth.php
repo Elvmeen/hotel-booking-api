@@ -166,18 +166,22 @@ class Auth extends Base_api
         }
 
         $tokenHash = hash('sha256', $token);
+
+        // Atomically claim the token so simultaneous requests cannot reuse it.
+        $this->db->trans_begin();
         $record = $this->db->query(
-            "SELECT id, user_id FROM password_reset_tokens
+            "UPDATE password_reset_tokens
+             SET used_at = NOW()
              WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()
-             LIMIT 1",
+             RETURNING id, user_id",
             [$tokenHash]
         )->row_array();
 
         if (!$record) {
+            $this->db->trans_rollback();
             $this->respond_error('This password reset link is invalid or has expired. Request a new one.', 400);
         }
 
-        $this->db->trans_begin();
         $updated = $this->User_model->update((int) $record['user_id'], ['password' => $password]);
 
         if ($updated) {
