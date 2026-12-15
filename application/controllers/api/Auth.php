@@ -32,7 +32,7 @@ class Auth extends Base_api
             'name'     => trim($data['name']),
             'email'    => strtolower(trim($data['email'])),
             'password' => $data['password'],
-            'phone'    => $data['phone'] ?? null,
+            'phone'    => !empty($data['phone']) ? substr(trim((string) $data['phone']), 0, 30) : null,
             'role'     => 'customer',
             'status'   => 'active',
         ]);
@@ -351,6 +351,10 @@ class Auth extends Base_api
             $errors['password'] = 'Password is required';
         } elseif (strlen($data['password']) < 8) {
             $errors['password'] = 'Password must be at least 8 characters';
+        }
+
+        if (isset($data['phone']) && strlen(trim((string) $data['phone'])) > 30) {
+            $errors['phone'] = 'Phone number must not exceed 30 characters';
         }
 
         return $errors;
