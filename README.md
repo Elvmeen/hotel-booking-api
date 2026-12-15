@@ -74,7 +74,7 @@ Vercel routes `/api/*`, `/admin/*`, `/assets/*`, and `/uploads/*` to the PHP bac
 
 ### Required Vercel environment variables
 
-Configure these for **Production** and **Preview**:
+Configure the runtime secrets for **Production**. Keep production database and email secrets out of Preview unless you deliberately want preview deployments to access live records or send real emails. `JWT_SECRET` and `ENCRYPTION_KEY` should be configured for both Production and Preview.
 
 | Variable | Required | Purpose |
 |---|---:|---|
