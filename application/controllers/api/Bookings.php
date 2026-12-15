@@ -136,8 +136,11 @@ class Bookings extends Base_api
             $this->respond_error('Demo payment declined. No booking was created and no money was collected.', 402);
         }
 
+        $modeRow = $this->db->select('setting_value')->where('setting_key', 'availability_mode')->get('site_settings')->row_array();
+        $availabilityMode = (string)($modeRow['setting_value'] ?? 'standard');
+        if (!in_array($availabilityMode, ['standard', 'semi_safe', 'safe'], true)) $availabilityMode = 'standard';
         $room = $this->Room_model->find((int) $data['room_id']);
-        if (!$room || $room['status'] !== 'available') {
+        if (!$room || !in_array($room['status'], ['available', 'active'], true)) {
             $this->respond_error('This room is not available.', 409);
         }
         $guestCount = max(1, (int) ($data['guests'] ?? 1));
@@ -152,8 +155,10 @@ class Bookings extends Base_api
         $this->db->trans_begin();
         $lockedRoom = $this->db->query('SELECT id FROM rooms WHERE id = ? FOR UPDATE', [(int) $data['room_id']])->row_array();
         $room = $lockedRoom ? $this->Room_model->find((int) $data['room_id']) : null;
+        $roomAvailable = $room && in_array($room['status'], ['available', 'active'], true)
+            && $this->Booking_model->is_room_available((int) $data['room_id'], $data['check_in'], $data['check_out']);
         if (!$room || !in_array($room['status'], ['available', 'active'], true)
-            || !$this->Booking_model->is_room_available((int) $data['room_id'], $data['check_in'], $data['check_out'])) {
+            || (!$roomAvailable && $availabilityMode === 'standard')) {
             $this->db->trans_rollback();
             $this->respond_error('This room is no longer available for the selected dates.', 409);
         }
@@ -171,6 +176,7 @@ class Bookings extends Base_api
             'total_price' => $total,
             'currency_code' => $bookingCurrency,
             'exchange_rate' => $bookingExchangeRate,
+            'allocation_status' => ($availabilityMode === 'safe' || ($availabilityMode === 'semi_safe' && !$roomAvailable)) ? 'needs_review' : 'assigned',
             'status' => 'pending',
             'special_requests' => $data['special_requests'] ?? '',
         ]);
