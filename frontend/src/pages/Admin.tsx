@@ -51,6 +51,7 @@ export default function Admin() {
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [draft, setDraft] = useState<RoomDraft>(emptyDraft);
   const [roomImages, setRoomImages] = useState<File[]>([]);
+  const [replaceRoomGallery, setReplaceRoomGallery] = useState(false);
   const [heroImage, setHeroImage] = useState<File | null>(null);
   const [savingHero, setSavingHero] = useState(false);
 
@@ -87,10 +88,12 @@ export default function Admin() {
       if (editingRoom) saved = await api.updateRoom(editingRoom.id, payload);
       else saved = await api.createRoom(payload);
       if (roomImages.length) {
-        if (roomImages.length > 10) throw new Error("Choose no more than 10 room photographs.");
         const uploaded = [];
         for (const file of roomImages) uploaded.push(await api.uploadMedia(file, "room", saved.id));
-        const urls = uploaded.map(item => item.url);
+        const newUrls = uploaded.map(item => item.url);
+        const existingUrls = editingRoom && !replaceRoomGallery ? getRoomImages(editingRoom) : [];
+        const urls = [...existingUrls, ...newUrls].slice(0, 10);
+        if (urls.length > 10) throw new Error("A room can have no more than 10 photographs.");
         saved = await api.updateRoom(saved.id, { image_url: urls[0], images: urls });
       }
       return saved;
@@ -98,18 +101,18 @@ export default function Admin() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-rooms"] });
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
-      setRoomEditorOpen(false); setRoomImages([]); setEditingRoom(null); setDraft(emptyDraft);
+      setRoomEditorOpen(false); setRoomImages([]); setReplaceRoomGallery(false); setEditingRoom(null); setDraft(emptyDraft);
       toast({ title: "Room saved", description: "Room details and images have been updated." });
     },
     onError: (error: any) => toast({ variant: "destructive", title: "Room could not be saved", description: error.message }),
   });
 
-  const openNewRoom = () => { setEditingRoom(null); setDraft(emptyDraft); setRoomImages([]); setRoomEditorOpen(true); };
+  const openNewRoom = () => { setEditingRoom(null); setDraft(emptyDraft); setRoomImages([]); setReplaceRoomGallery(false); setRoomEditorOpen(true); };
   const openEditRoom = (room: Room) => {
     setEditingRoom(room);
     setDraft({ room_number: room.room_number, type: room.type, floor: String(room.floor), capacity: String(room.capacity),
       price_per_night: String(room.price_per_night), description: room.description || "", amenities: room.amenities || "", status: room.status });
-    setRoomImages([]); setRoomEditorOpen(true);
+    setRoomImages([]); setReplaceRoomGallery(false); setRoomEditorOpen(true);
   };
 
   const saveHero = async () => {
@@ -210,9 +213,11 @@ export default function Admin() {
           </div>
           <label className="block space-y-1.5 text-sm font-medium">Description<textarea className="w-full rounded-md border bg-white p-3 min-h-24" value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})} /></label>
           <label className="block space-y-1.5 text-sm font-medium">Amenities <span className="font-normal text-muted-foreground">(comma separated)</span><Input value={draft.amenities} onChange={e=>setDraft({...draft,amenities:e.target.value})} /></label>
-          <div className="rounded-xl border border-dashed p-4 space-y-2"><p className="text-sm font-semibold">Room photo gallery</p>{editingRoom && <div className="flex gap-2 overflow-x-auto">{getRoomImages(editingRoom).map((image,index)=><img key={image} src={image} alt={"Current room view " + (index + 1)} className="h-24 w-32 shrink-0 object-cover rounded-lg" />)}</div>}
-            <Input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>setRoomImages(Array.from(e.target.files || []))} />
-            <p className="text-xs text-muted-foreground">{roomImages.length ? roomImages.length + " new photograph(s) selected." : "Choose up to 10 photos. New uploads replace the room's current gallery. JPG, PNG or WebP, max 8 MB each."}</p></div>
+          <div className="rounded-xl border border-dashed p-4 space-y-3"><div><p className="text-sm font-semibold">Room photo gallery</p><p className="text-xs text-muted-foreground mt-1">Upload up to 10 JPG, PNG or WebP photographs. Maximum 8 MB per image.</p></div>
+            {editingRoom && <div className="flex gap-2 overflow-x-auto">{getRoomImages(editingRoom).map((image,index)=><img key={image} src={image} alt={"Current room view " + (index + 1)} className="h-24 w-32 shrink-0 object-cover rounded-lg" />)}</div>}
+            {editingRoom && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={replaceRoomGallery} onChange={e=>setReplaceRoomGallery(e.target.checked)} className="h-4 w-4 accent-primary" /> Replace the current gallery instead of adding to it</label>}
+            <Input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>setRoomImages(Array.from(e.target.files || []).slice(0,10))} />
+            <p className="text-xs text-muted-foreground">{roomImages.length ? roomImages.length + " new photograph(s) selected. " + (editingRoom && !replaceRoomGallery ? "They will be added to the existing gallery." : "They will become the new gallery.") : "Choose photographs to add or replace the current gallery."}</p></div>
           <div className="flex justify-end gap-2 pt-2"><Button type="button" variant="outline" onClick={()=>setRoomEditorOpen(false)}>Cancel</Button><Button type="submit" disabled={saveRoomMutation.isPending}>{saveRoomMutation.isPending ? "Saving..." : editingRoom ? "Save changes" : "Create room"}</Button></div>
         </form>
       </div>
