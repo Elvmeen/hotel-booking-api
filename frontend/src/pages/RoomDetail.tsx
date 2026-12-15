@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
 import { motion } from "framer-motion";
@@ -57,10 +57,39 @@ export default function RoomDetail() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
-  const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({});
-  const [guests, setGuests] = useState("1");
-  const [specialRequests, setSpecialRequests] = useState("");
+  const readDraft = (field: "check_in" | "check_out") => {
+    try {
+      const saved = sessionStorage.getItem(`grandpalais-booking-${id}`);
+      const draft = saved ? JSON.parse(saved) : {};
+      const value = draft[field] || new URLSearchParams(window.location.search).get(field);
+      return value ? new Date(`${value}T00:00:00`) : undefined;
+    } catch { return undefined; }
+  };
+  const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>(() => ({
+    from: readDraft("check_in"),
+    to: readDraft("check_out"),
+  }));
+  const [guests, setGuests] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem(`grandpalais-booking-${id}`) || "{}").guests || "1"; }
+    catch { return "1"; }
+  });
+  const [specialRequests, setSpecialRequests] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem(`grandpalais-booking-${id}`) || "{}").specialRequests || ""; }
+    catch { return ""; }
+  });
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+
+  // Keep the guest's choices when authentication redirects away from this page.
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(`grandpalais-booking-${id}`, JSON.stringify({
+        check_in: dateRange.from ? format(dateRange.from, "yyyy-MM-dd") : "",
+        check_out: dateRange.to ? format(dateRange.to, "yyyy-MM-dd") : "",
+        guests,
+        specialRequests,
+      }));
+    } catch { /* Booking can continue even if browser storage is unavailable. */ }
+  }, [id, dateRange, guests, specialRequests]);
 
   const { data: room, isLoading } = useQuery<Room>({
     queryKey: ["room", id],
@@ -106,6 +135,7 @@ export default function RoomDetail() {
         title: "Booking confirmed!",
         description: `Your booking ${booking.booking_reference} is confirmed. See you soon!`,
       });
+      try { sessionStorage.removeItem(`grandpalais-booking-${id}`); } catch { /* ignore */ }
       setLocation("/dashboard");
     },
     onError: (err: any) => {
@@ -118,16 +148,13 @@ export default function RoomDetail() {
   });
 
   const handleBook = () => {
-    if (!isAuthenticated) {
-      toast({
-        title: "Please sign in",
-        description: "You need to be logged in to make a booking.",
-      });
-      setLocation("/login");
-      return;
-    }
     if (!dateRange.from || !dateRange.to) {
       toast({ variant: "destructive", title: "Select dates", description: "Please choose your check-in and check-out dates." });
+      return;
+    }
+    if (!isAuthenticated) {
+      const returnTo = `${window.location.pathname}${window.location.search}`;
+      setLocation(`/login?returnTo=${encodeURIComponent(returnTo)}`);
       return;
     }
     if (nights < 1) {
