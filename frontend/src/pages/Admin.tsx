@@ -5,7 +5,7 @@ import { useLocation } from "wouter";
 import { addDays, format } from "date-fns";
 import {
   BedDouble, CalendarRange, DollarSign, Search, LogOut, Home, ImagePlus,
-  Upload, Pencil, Plus, ExternalLink, ShieldCheck, RefreshCw, Users, Camera, Hotel, ChevronDown
+  Upload, Pencil, Plus, ExternalLink, ShieldCheck, RefreshCw, Users, Camera, Hotel, ChevronDown, Minus
 } from "lucide-react";
 import { api, Booking, Room, getRoomImage, getRoomImages } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -215,7 +215,7 @@ export default function Admin() {
       if (delta === 1) {
         const template = categoryRooms[0];
         if (!template) throw new Error("Add the first room for this category from Room inventory.");
-        const parsed = categoryRooms.map(room => ({ room, match: String(room.room_number).match(/^(.*?)(\\d+)$/) })).filter(item => item.match);
+        const parsed = categoryRooms.map(room => ({ room, match: String(room.room_number).match(/^(.*?)(\d+)$/) })).filter(item => item.match);
         if (!parsed.length) throw new Error("Could not generate a room number. Add this unit from Room inventory instead.");
         const prefix = parsed[0].match![1];
         const samePrefix = parsed.filter(item => item.match![1] === prefix);
