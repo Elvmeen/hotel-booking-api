@@ -132,7 +132,7 @@ class Bookings extends Base_api
 
         $data = $this->get_json_body();
 
-        $allowed_statuses = ['pending', 'confirmed', 'cancelled', 'completed'];
+        $allowed_statuses = ['pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled'];
         if ($this->auth_user['role'] !== 'admin') {
             $allowed_statuses = ['cancelled'];
         }
