@@ -31,7 +31,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 <Link href="/dashboard" className="text-sm font-medium hover:text-accent transition-colors" data-testid="nav-dashboard">
                   My Bookings
                 </Link>
-                {user?.role === "admin" && (
+                {user?.role === "admin" && user?.portal === "admin" && (
                   <Link href="/admin" className="text-sm font-medium text-amber-600 hover:text-amber-700 transition-colors" data-testid="nav-admin">
                     Admin Panel
                   </Link>
@@ -65,7 +65,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link href="/rooms" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-muted">Rooms &amp; Suites</Link>
             {isAuthenticated ? <>
               <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-muted">My Bookings</Link>
-              {user?.role === "admin" && <Link href="/admin" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-semibold text-amber-700 hover:bg-muted">Admin Panel</Link>}
+              {user?.role === "admin" && user?.portal === "admin" && <Link href="/admin" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-3 text-sm font-semibold text-amber-700 hover:bg-muted">Admin Panel</Link>}
               <div className="mt-2 border-t border-border pt-3">
                 <p className="px-3 pb-2 text-xs text-muted-foreground">Signed in as {user?.name}</p>
                 <Button variant="outline" className="w-full" onClick={handleLogout}>Log out</Button>
