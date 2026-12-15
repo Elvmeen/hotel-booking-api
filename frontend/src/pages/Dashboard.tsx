@@ -209,6 +209,8 @@ export default function Dashboard() {
     mutationFn: ({ id, checkOut }: { id: number; checkOut: string }) => api.updateBooking(id, { check_out: checkOut, payment_mode: 'demo_success' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
+      queryClient.invalidateQueries({ queryKey: ["home-availability"] });
+      queryClient.invalidateQueries({ queryKey: ["public-room-availability"] });
       toast({ title: "Stay extended", description: "Your room extension and demo payment were recorded. A receipt was emailed if email delivery is configured." });
     },
     onError: (err: any) => toast({ variant: "destructive", title: "Could not extend stay", description: err.message }),
