@@ -53,6 +53,7 @@ $route['api/bookings/(:num)']['DELETE'] = 'api/bookings/delete/$1';
  | Users (Admin)
  ------------------------------------------------------- */
 $route['api/users']['GET']           = 'api/users/index';
+$route['api/users']['POST']          = 'api/users/create';
 $route['api/users/(:num)']['GET']    = 'api/users/show/$1';
 $route['api/users/(:num)']['PUT']    = 'api/users/update/$1';
 $route['api/users/(:num)']['PATCH']  = 'api/users/update/$1';
