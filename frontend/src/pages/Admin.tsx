@@ -59,6 +59,8 @@ function StatusBadge({ status }: { status: Booking["status"] }) {
   const map = {
     pending: { label: "Pending", icon: Clock, cls: "bg-amber-100 text-amber-800 border-amber-200" },
     confirmed: { label: "Confirmed", icon: CheckCircle2, cls: "bg-emerald-100 text-emerald-800 border-emerald-200" },
+    checked_in: { label: "Checked in", icon: CheckCircle2, cls: "bg-blue-100 text-blue-800 border-blue-200" },
+    checked_out: { label: "Checked out", icon: CheckCircle2, cls: "bg-slate-100 text-slate-800 border-slate-200" },
     cancelled: { label: "Cancelled", icon: XCircle, cls: "bg-red-100 text-red-700 border-red-200" },
   };
   const { label, icon: Icon, cls } = map[status] || map.pending;
@@ -142,7 +144,7 @@ export default function Admin() {
   const confirmedCount = bookings.filter((b) => b.status === "confirmed").length;
   const pendingCount = bookings.filter((b) => b.status === "pending").length;
   const cancelledCount = bookings.filter((b) => b.status === "cancelled").length;
-  const activeRooms = rooms.filter((r) => r.status === "active").length;
+  const activeRooms = rooms.filter((r) => r.status === "available").length;
 
   const filteredBookings = bookings.filter((b) => {
     const matchesSearch =
@@ -433,7 +435,7 @@ export default function Admin() {
                       >
                         <Card className="border-border/40 hover:shadow-sm transition-shadow overflow-hidden">
                           <div className="h-2 w-full" style={{
-                            background: room.status === "active"
+                            background: room.status === "available"
                               ? "linear-gradient(90deg, #10b981, #059669)"
                               : "linear-gradient(90deg, #9ca3af, #6b7280)"
                           }} />
