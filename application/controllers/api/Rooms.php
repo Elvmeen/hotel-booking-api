@@ -103,7 +103,7 @@ class Rooms extends Base_api
     // PUT /api/rooms/{id}
     public function update(int $id): void
     {
-        $this->require_admin();
+        $this->require_permission('rooms.manage');
 
         $room = $this->Room_model->find($id);
         if (!$room) {
@@ -146,7 +146,7 @@ class Rooms extends Base_api
     // DELETE /api/rooms/{id}
     public function delete(int $id): void
     {
-        $this->require_admin();
+        $this->require_permission('rooms.manage');
 
         $room = $this->Room_model->find($id);
         if (!$room) {
