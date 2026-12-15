@@ -219,15 +219,70 @@ class Bookings extends Base_api
             $this->respond_not_found('Booking not found');
         }
 
-        // Customer-portal sessions can only cancel their own pending reservations,
-        // even when the underlying account also has administrator privileges.
         $customerPortal = ($this->auth_user['portal'] ?? 'customer') === 'customer';
-        if ($customerPortal || $this->auth_user['role'] !== 'admin') {
-            if ((int) $booking['user_id'] !== (int) $this->auth_user['id']) $this->respond_forbidden();
-            if (($booking['status'] ?? '') !== 'pending') $this->respond_error('Only pending bookings can be cancelled', 409);
-        }
+        $customerAction = $customerPortal || $this->auth_user['role'] !== 'admin';
+        if ($customerAction && (int) $booking['user_id'] !== (int) $this->auth_user['id']) $this->respond_forbidden();
 
         $data = $this->get_json_body();
+
+        // A guest can extend an approved or active stay from their own dashboard.
+        // The extra nights are checked against inventory and use the demo payment adapter.
+        if ($customerAction && array_key_exists('check_out', $data)) {
+            if (!in_array((string) $booking['status'], ['confirmed', 'checked_in'], true)) {
+                $this->respond_error('Only confirmed or checked-in bookings can be extended.', 409);
+            }
+            $oldCheckout = (string) $booking['check_out'];
+            $newCheckout = trim((string) $data['check_out']);
+            if (!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $newCheckout) || strtotime($newCheckout) === false || $newCheckout <= $oldCheckout) {
+                $this->respond_validation_error(['check_out' => 'Choose a later valid check-out date.']);
+            }
+            if (!$this->Booking_model->is_room_available((int) $booking['room_id'], $oldCheckout, $newCheckout, $id)) {
+                $this->respond_error('This room is already reserved during the requested extension dates.', 409);
+            }
+            $paymentMode = (string) ($data['payment_mode'] ?? 'demo_success');
+            if (!in_array($paymentMode, ['demo_success', 'demo_fail'], true)) {
+                $this->respond_validation_error(['payment_mode' => 'Choose a supported demo payment result.']);
+            }
+            if ($paymentMode === 'demo_fail') {
+                $this->respond_error('Demo extension payment declined. Your existing booking was not changed.', 402);
+            }
+
+            $extraNights = (int) round((strtotime($newCheckout) - strtotime($oldCheckout)) / 86400);
+            $nightlyRate = (float) ($booking['price_per_night'] ?? 0);
+            $extraAmount = $extraNights * $nightlyRate;
+            $newTotal = (float) $booking['total_price'] + $extraAmount;
+            $paymentReference = 'DEMO-EXT-' . strtoupper(bin2hex(random_bytes(4)));
+
+            $this->db->trans_begin();
+            $this->Booking_model->update($id, [
+                'check_out' => $newCheckout,
+                'nights' => (int) $booking['nights'] + $extraNights,
+                'total_price' => $newTotal,
+            ]);
+            $this->db->insert('payments', [
+                'booking_id' => $id,
+                'amount' => $extraAmount,
+                'method' => 'online',
+                'status' => 'completed',
+                'transaction_ref' => $paymentReference,
+                'paid_at' => date('Y-m-d H:i:s'),
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+            if ($this->db->trans_status() === FALSE) {
+                $this->db->trans_rollback();
+                $this->respond_error('We could not save the extension. Your original booking remains unchanged.', 500);
+            }
+            $this->db->trans_commit();
+            $updatedBooking = $this->Booking_model->find($id);
+            $payment = ['amount' => number_format($extraAmount, 2, '.', ''), 'currency' => 'USD', 'transaction_ref' => $paymentReference, 'is_demo' => true];
+            $this->_send_booking_email($updatedBooking, 'extension', $payment);
+            $this->_notify_admin_extension($updatedBooking, $oldCheckout);
+            $this->respond_success(['booking' => $updatedBooking, 'payment' => $payment], 'Your stay has been extended. The extra payment was simulated successfully.');
+        }
+
+        if ($customerAction && ($booking['status'] ?? '') !== 'pending') {
+            $this->respond_error('Only pending bookings can be cancelled. Confirmed stays can be extended instead.', 409);
+        }
 
         $allowed_statuses = ['pending', 'confirmed', 'checked_in', 'checked_out', 'completed', 'cancelled'];
         if ($customerPortal || $this->auth_user['role'] !== 'admin') $allowed_statuses = ['cancelled'];
@@ -300,12 +355,14 @@ class Bookings extends Base_api
             'confirmed' => 'Your booking is confirmed',
             'declined' => 'Your booking was not approved',
             'checked_out' => 'Thank you for staying with us',
+            'extension' => 'Your stay has been extended',
         ];
         $messages = [
             'receipt' => 'Your demo payment was recorded. This is a test transaction. No real money was collected. Your reservation is now awaiting hotel approval.',
             'confirmed' => 'Good news. The hotel has approved your reservation. We look forward to welcoming you.',
             'declined' => 'The hotel was unable to approve this reservation. Please contact the hotel if you need assistance.',
             'checked_out' => 'Your stay has been marked as checked out. We hope to welcome you again.',
+            'extension' => 'Your requested extension was approved automatically because the room is available. The additional nights have been added to your reservation.',
         ];
         $extra = $event === 'receipt'
             ? '<p><strong>Demo transaction:</strong> ' . htmlspecialchars((string) ($payment['transaction_ref'] ?? ''), ENT_QUOTES, 'UTF-8') . '</p><p style="color:#9a3412"><strong>TEST ONLY:</strong> No real money was collected.</p>'
@@ -404,6 +461,95 @@ class Bookings extends Base_api
 }
  . htmlspecialchars((string) $booking['total_price'], ENT_QUOTES, 'UTF-8') . '</p></div>';
         $this->_send_resend_email($recipient, 'New booking awaiting approval · ' . $ref, $html);
+    }
+
+    private function _notify_admin_extension(?array $booking, string $previousCheckout): void
+    {
+        if (!$booking) return;
+        $setting = $this->db->select('setting_value')->where('setting_key', 'admin_email_notifications')->get('site_settings')->row_array();
+        if ($setting && strtolower(trim((string) $setting['setting_value'])) !== 'true') return;
+        $recipientSetting = $this->db->select('setting_value')->where('setting_key', 'admin_notification_email')->get('site_settings')->row_array();
+        $recipient = trim((string) ($recipientSetting['setting_value'] ?? ''));
+        if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+            $admin = $this->db->select('email')->where('role', 'admin')->where('status', 'active')->order_by('id', 'ASC')->get('users')->row_array();
+            $recipient = (string) ($admin['email'] ?? '');
+        }
+        if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) return;
+        $ref = htmlspecialchars((string) $booking['booking_reference'], ENT_QUOTES, 'UTF-8');
+        $html = '<div style="font-family:Arial,sans-serif;color:#172033"><h2>Guest stay extension</h2>'
+            . '<p>Booking ' . $ref . ' was extended by the guest.</p>'
+            . '<p>Previous check-out: ' . htmlspecialchars($previousCheckout, ENT_QUOTES, 'UTF-8') . '</p>'
+            . '<p>New check-out: ' . htmlspecialchars((string) $booking['check_out'], ENT_QUOTES, 'UTF-8') . '</p>'
+            . '<p>Updated total: 
+    {
+        $apiKey = getenv('RESEND_API_KEY') ?: '';
+        if ($apiKey === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            log_message('warning', 'Grand Palais email skipped: RESEND_API_KEY or recipient is missing.');
+            return false;
+        }
+        $payload = [
+            'from' => getenv('RESEND_FROM_EMAIL') ?: 'Grand Palais <noreply@elvlab.info>',
+            'to' => [$to],
+            'subject' => $subject,
+            'html' => $html,
+            'reply_to' => getenv('RESEND_REPLY_TO') ?: 'admin@elvlab.info',
+        ];
+        $context = stream_context_create(['http' => [
+            'method' => 'POST',
+            'header' => "Authorization: Bearer " . $apiKey . "\r\nContent-Type: application/json\r\n",
+            'content' => json_encode($payload),
+            'timeout' => 12,
+            'ignore_errors' => true,
+        ]]);
+        $response = @file_get_contents('https://api.resend.com/emails', false, $context);
+        if ($response === false) {
+            log_message('error', 'Grand Palais email delivery request failed.');
+            return false;
+        }
+        $status = 0;
+        foreach (($http_response_header ?? []) as $header) {
+            if (preg_match('/^HTTP\/\S+\s+(\d+)/', $header, $match)) $status = (int) $match[1];
+        }
+        if ($status < 200 || $status >= 300) {
+            log_message('error', 'Grand Palais email provider returned HTTP ' . $status . '.');
+            return false;
+        }
+        return true;
+    }
+
+    private function _validate_create(array $data): array
+    {
+        $errors = [];
+
+        if (empty($data['room_id'])) {
+            $errors['room_id'] = 'Room ID is required';
+        }
+
+        if (empty($data['check_in'])) {
+            $errors['check_in'] = 'Check-in date is required';
+        } elseif (strtotime($data['check_in']) < strtotime('today')) {
+            $errors['check_in'] = 'Check-in date cannot be in the past';
+        }
+
+        if (empty($data['check_out'])) {
+            $errors['check_out'] = 'Check-out date is required';
+        }
+
+        if (!empty($data['check_in']) && !empty($data['check_out'])) {
+            if (strtotime($data['check_in']) >= strtotime($data['check_out'])) {
+                $errors['check_out'] = 'Check-out must be after check-in';
+            }
+        }
+
+        if (isset($data['guests']) && $data['guests'] < 1) {
+            $errors['guests'] = 'At least one guest is required';
+        }
+
+        return $errors;
+    }
+}
+ . htmlspecialchars((string) $booking['total_price'], ENT_QUOTES, 'UTF-8') . '</p></div>';
+        $this->_send_resend_email($recipient, 'Guest extended their stay · ' . $ref, $html);
     }
 
     private function _send_resend_email(string $to, string $subject, string $html): bool
