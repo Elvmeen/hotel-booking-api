@@ -16,7 +16,7 @@ class Site_settings extends Base_api
 
     public function update(): void
     {
-        $this->require_admin();
+        $this->require_permission('site.manage');
         $data = $this->get_json_body();
         $allowed = ['home_hero_image'];
         $updated = [];
