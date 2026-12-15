@@ -102,3 +102,5 @@ CREATE INDEX IF NOT EXISTS idx_payments_booking_id ON public.payments(booking_id
 -- UPDATE public.users SET role = 'admin' WHERE email = 'your-account@example.com';
 
 CREATE INDEX IF NOT EXISTS idx_bookings_checkout_reminders ON public.bookings (check_out, status) WHERE checkout_reminder_sent_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_payments_booking_latest ON public.payments (booking_id, id DESC);
