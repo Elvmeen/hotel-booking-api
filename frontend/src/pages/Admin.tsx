@@ -92,8 +92,8 @@ export default function Admin() {
         for (const file of roomImages) uploaded.push(await api.uploadMedia(file, "room", saved.id));
         const newUrls = uploaded.map(item => item.url);
         const existingUrls = editingRoom && !replaceRoomGallery ? getRoomImages(editingRoom) : [];
-        const urls = [...existingUrls, ...newUrls].slice(0, 10);
-        if (urls.length > 10) throw new Error("A room can have no more than 10 photographs.");
+        const urls = [...existingUrls, ...newUrls];
+        if (urls.length > 10) throw new Error("A room can have no more than 10 photographs. Replace the gallery or choose fewer images.");
         saved = await api.updateRoom(saved.id, { image_url: urls[0], images: urls });
       }
       return saved;
