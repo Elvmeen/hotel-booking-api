@@ -179,15 +179,21 @@ class Bookings extends Base_api
         if ($guestCount > (int) $room['capacity']) {
             $this->respond_validation_error(['guests' => 'Guest count exceeds this room capacity.']);
         }
-        if (!$this->Booking_model->is_room_available((int) $data['room_id'], $data['check_in'], $data['check_out'])) {
-            $this->respond_error('This room is no longer available for the selected dates.', 409);
-        }
-
         $nights = (int) round((strtotime($data['check_out']) - strtotime($data['check_in'])) / 86400);
-        $total = $nights * (float) $room['price_per_night'];
         $paymentReference = 'DEMO-' . strtoupper(bin2hex(random_bytes(5)));
 
+        // Serialize reservations for this physical room to prevent two simultaneous
+        // checkout requests from allocating the same room for overlapping dates.
         $this->db->trans_begin();
+        $lockedRoom = $this->db->query('SELECT id FROM rooms WHERE id = ? FOR UPDATE', [(int) $data['room_id']])->row_array();
+        $room = $lockedRoom ? $this->Room_model->find((int) $data['room_id']) : null;
+        if (!$room || !in_array($room['status'], ['available', 'active'], true)
+            || !$this->Booking_model->is_room_available((int) $data['room_id'], $data['check_in'], $data['check_out'])) {
+            $this->db->trans_rollback();
+            $this->respond_error('This room is no longer available for the selected dates.', 409);
+        }
+        $total = $nights * (float) $room['price_per_night'];
+
         $bookingId = $this->Booking_model->create([
             'user_id' => (int) $this->auth_user['id'],
             'room_id' => (int) $data['room_id'],
@@ -267,9 +273,6 @@ class Bookings extends Base_api
             if (!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $newCheckout) || strtotime($newCheckout) === false || $newCheckout <= $oldCheckout) {
                 $this->respond_validation_error(['check_out' => 'Choose a later valid check-out date.']);
             }
-            if (!$this->Booking_model->is_room_available((int) $booking['room_id'], $oldCheckout, $newCheckout, $id)) {
-                $this->respond_error('This room is already reserved during the requested extension dates.', 409);
-            }
             $paymentMode = (string) ($data['payment_mode'] ?? 'demo_success');
             if (!in_array($paymentMode, ['demo_success', 'demo_fail'], true)) {
                 $this->respond_validation_error(['payment_mode' => 'Choose a supported demo payment result.']);
@@ -278,13 +281,22 @@ class Bookings extends Base_api
                 $this->respond_error('Demo extension payment declined. Your existing booking was not changed.', 402);
             }
 
+            $this->db->trans_begin();
+            $this->db->query('SELECT id FROM rooms WHERE id = ? FOR UPDATE', [(int) $booking['room_id']])->row_array();
+            $booking = $this->Booking_model->find($id);
+            if (!$booking || !in_array((string) $booking['status'], ['confirmed', 'checked_in'], true)
+                || $newCheckout <= (string) $booking['check_out']
+                || !$this->Booking_model->is_room_available((int) $booking['room_id'], (string) $booking['check_out'], $newCheckout, $id)) {
+                $this->db->trans_rollback();
+                $this->respond_error('The room is no longer available for that extension. Your original booking was not changed.', 409);
+            }
+            $oldCheckout = (string) $booking['check_out'];
             $extraNights = (int) round((strtotime($newCheckout) - strtotime($oldCheckout)) / 86400);
             $nightlyRate = (float) ($booking['price_per_night'] ?? 0);
             $extraAmount = $extraNights * $nightlyRate;
             $newTotal = (float) $booking['total_price'] + $extraAmount;
             $paymentReference = 'DEMO-EXT-' . strtoupper(bin2hex(random_bytes(4)));
 
-            $this->db->trans_begin();
             $this->Booking_model->update($id, [
                 'check_out' => $newCheckout,
                 'nights' => (int) $booking['nights'] + $extraNights,
@@ -342,7 +354,7 @@ class Bookings extends Base_api
         $updatedBooking = $this->Booking_model->find($id);
         if (isset($update['status']) && $update['status'] !== $previousStatus) {
             if ($update['status'] === 'confirmed') $this->_send_booking_email($updatedBooking, 'confirmed');
-            if ($update['status'] === 'cancelled') $this->_send_booking_email($updatedBooking, 'declined');
+            if ($update['status'] === 'cancelled') $this->_send_booking_email($updatedBooking, $customerAction ? 'cancelled_by_guest' : 'declined');
             if ($update['status'] === 'checked_out') $this->_send_booking_email($updatedBooking, 'checked_out');
         }
         $this->respond_success($updatedBooking, 'Booking updated successfully');
@@ -379,6 +391,7 @@ class Bookings extends Base_api
             'receipt' => 'Demo payment receipt · ' . $reference,
             'confirmed' => 'Your Grand Palais booking is confirmed · ' . $reference,
             'declined' => 'Update on your Grand Palais booking · ' . $reference,
+            'cancelled_by_guest' => 'Your Grand Palais booking was cancelled · ' . $reference,
             'checked_out' => 'Thank you for staying at Grand Palais · ' . $reference,
             'extension' => 'Your stay has been extended · ' . $reference,
             'checkout_reminder' => 'Your Grand Palais check-out is today · ' . $reference,
@@ -387,6 +400,7 @@ class Bookings extends Base_api
             'receipt' => 'Demo payment received',
             'confirmed' => 'Your booking is confirmed',
             'declined' => 'Your booking was not approved',
+            'cancelled_by_guest' => 'Your booking has been cancelled',
             'checked_out' => 'Thank you for staying with us',
             'extension' => 'Your stay has been extended',
             'checkout_reminder' => 'Your check-out is today',
@@ -395,6 +409,7 @@ class Bookings extends Base_api
             'receipt' => 'Your demo payment was recorded. This is a test transaction. No real money was collected. Your reservation is now awaiting hotel approval.',
             'confirmed' => 'Good news. The hotel has approved your reservation. We look forward to welcoming you.',
             'declined' => 'The hotel was unable to approve this reservation. Please contact the hotel if you need assistance.',
+            'cancelled_by_guest' => 'Your reservation has been cancelled as requested. If you did not request this change, please contact the hotel.',
             'checked_out' => 'Your stay has been marked as checked out. We hope to welcome you again.',
             'extension' => 'Your requested extension was approved because the room is available. The additional nights have been added to your reservation.',
             'checkout_reminder' => 'This is a friendly reminder that your scheduled check-out date is today. Please contact reception if you need assistance or would like to request an extension.',
