@@ -35,7 +35,7 @@ class User_model extends CI_Model
     public function find(int $id): ?array
     {
         $row = $this->db
-            ->select('id, name, email, phone, role, status, created_at, updated_at')
+            ->select('id, name, email, phone, role, status, admin_permissions, created_at, updated_at')
             ->where('id', $id)
             ->get($this->table)
             ->row_array();
