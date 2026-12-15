@@ -5,8 +5,8 @@
   |--------------------------------------------------------------------------
   | DATABASE — Supabase (PostgreSQL) via IPv4 Session Pooler
   |--------------------------------------------------------------------------
-  | Direct connection (db.*.supabase.co) is IPv6-only — unreachable on Render/Replit.
-  | This uses the IPv4-compatible Session Pooler instead.
+  | Direct connection (db.*.supabase.co) is IPv6-only and is not reachable from the Vercel backend runtime.
+  | This uses the IPv4-compatible Supabase Session Pooler instead.
   |
   | Required env vars / secrets:
   |   DB_PASS  → your Supabase database password
