@@ -21,7 +21,7 @@ const loginSchema = z.object({
 
 type LoginForm = z.infer<typeof loginSchema>;
 
-export default function Login() {
+export default function Login({ adminMode = false }: { adminMode?: boolean }) {
   const { login } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -36,9 +36,10 @@ export default function Login() {
     setIsLoading(true);
     try {
       const result = await api.login(data.email, data.password);
+      if (adminMode && result.user.role !== "admin") throw new Error("This sign-in page is for hotel administrators only.");
       login(result.token, result.user);
       toast({ title: "Welcome back!", description: `Good to see you, ${result.user.name}.` });
-      setLocation(result.user.role === "admin" ? "/admin" : "/dashboard");
+      setLocation(adminMode ? "/admin" : (result.user.role === "admin" ? "/admin" : "/dashboard"));
     } catch (err: any) {
       toast({
         variant: "destructive",
@@ -62,14 +63,14 @@ export default function Login() {
           <Link href="/" className="inline-block font-serif text-3xl font-bold text-primary mb-2">
             Grand Palais
           </Link>
-          <p className="text-muted-foreground text-sm">Your stay, your way.</p>
+          <p className="text-muted-foreground text-sm">{adminMode ? "Secure hotel administration" : "Your stay, your way."}</p>
         </div>
 
         <Card className="border-border/50 shadow-lg">
           <CardHeader className="pb-4">
-            <CardTitle className="font-serif text-2xl text-primary">Sign In</CardTitle>
+            <CardTitle className="font-serif text-2xl text-primary">{adminMode ? "Administrator sign in" : "Sign In"}</CardTitle>
             <CardDescription>
-              Welcome back. Enter your credentials to access your account.
+              {adminMode ? "Sign in with your authorised administrator account to manage Grand Palais." : "Welcome back. Enter your credentials to access your account."}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -91,7 +92,7 @@ export default function Login() {
               </div>
 
               <div className="flex justify-end -mb-3">
-                <Link href="/forgot-password" className="text-xs font-medium text-primary hover:underline">Forgot password?</Link>
+                <Link href={adminMode ? "/admin/forgot-password" : "/forgot-password"} className="text-xs font-medium text-primary hover:underline">Forgot password?</Link>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password" className="text-sm font-medium">Password</Label>
@@ -139,14 +140,15 @@ export default function Login() {
               </Button>
             </form>
 
-            <div className="mt-6 pt-6 border-t border-border text-center">
+            {!adminMode && <div className="mt-6 pt-6 border-t border-border text-center">
               <p className="text-sm text-muted-foreground">
                 New to Grand Palais?{" "}
                 <Link href="/register" className="text-primary font-medium hover:underline" data-testid="link-register">
                   Create an account
                 </Link>
               </p>
-            </div>
+            </div>}
+            {adminMode && <div className="mt-6 pt-5 border-t border-border text-center"><Link href="/login" className="text-sm text-primary hover:underline">Return to guest sign in</Link></div>}
           </CardContent>
         </Card>
       </motion.div>
