@@ -56,7 +56,7 @@ class Booking_model extends CI_Model
     {
         $offset = ($page - 1) * $per_page;
         return $this->db
-            ->select('b.*, b.cancellation_reason AS notes, r.room_number, rt.name AS room_type, rt.base_price AS price_per_night')
+            ->select('b.*, b.cancellation_reason AS notes, r.room_number, rt.name AS room_type, rt.base_price AS price_per_night, p.payment_status, p.payment_method, p.payment_reference')
             ->from($this->table . ' b')
             ->join('rooms r',      'r.id = b.room_id',       'left')
             ->join('room_types rt','rt.id = r.room_type_id', 'left')
