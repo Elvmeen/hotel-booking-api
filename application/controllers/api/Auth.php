@@ -77,6 +77,187 @@ class Auth extends Base_api
         ], 'Login successful');
     }
 
+
+    // POST /api/auth/forgot-password
+    // Always return the same response so callers cannot discover registered emails.
+    public function forgot_password(): void
+    {
+        $data = $this->get_json_body();
+        $email = strtolower(trim((string) ($data['email'] ?? '')));
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->respond_validation_error(['email' => 'Enter a valid email address.']);
+        }
+
+        $genericMessage = 'If an active account uses that email, a password reset link will be sent shortly.';
+        $user = $this->User_model->find_by_email($email);
+
+        if (!$user) {
+            $this->respond_success(null, $genericMessage);
+        }
+
+        $isActive = array_key_exists('is_active', $user)
+            ? (bool) $user['is_active']
+            : (($user['status'] ?? 'active') === 'active');
+
+        if (!$isActive || (($user['status'] ?? 'active') !== 'active')) {
+            $this->respond_success(null, $genericMessage);
+        }
+
+        // Limit recovery requests to three per account in a rolling 15-minute window.
+        $recent = $this->db->query(
+            "SELECT COUNT(*) AS total FROM password_reset_tokens
+             WHERE user_id = ? AND created_at > NOW() - INTERVAL '15 minutes'",
+            [(int) $user['id']]
+        )->row_array();
+
+        if ((int) ($recent['total'] ?? 0) >= 3) {
+            $this->respond_success(null, $genericMessage);
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $tokenHash = hash('sha256', $token);
+
+        $this->db->trans_begin();
+        $this->db->query(
+            "UPDATE password_reset_tokens SET used_at = NOW()
+             WHERE user_id = ? AND used_at IS NULL",
+            [(int) $user['id']]
+        );
+        $this->db->insert('password_reset_tokens', [
+            'user_id' => (int) $user['id'],
+            'token_hash' => $tokenHash,
+            'expires_at' => date('Y-m-d H:i:sP', time() + 1800),
+            'created_at' => date('Y-m-d H:i:sP'),
+        ]);
+
+        if ($this->db->trans_status() === FALSE) {
+            $this->db->trans_rollback();
+            log_message('error', 'Password recovery token could not be stored.');
+            $this->respond_success(null, $genericMessage);
+        }
+        $this->db->trans_commit();
+
+        if (!$this->_send_password_reset_email($user, $token)) {
+            // Invalidate the token if delivery failed. Never log the token or reset URL.
+            $this->db->where('token_hash', $tokenHash)
+                ->update('password_reset_tokens', ['used_at' => date('Y-m-d H:i:sP')]);
+            log_message('error', 'Password recovery email delivery failed.');
+        }
+
+        $this->respond_success(null, $genericMessage);
+    }
+
+    // POST /api/auth/reset-password
+    public function reset_password(): void
+    {
+        $data = $this->get_json_body();
+        $token = trim((string) ($data['token'] ?? ''));
+        $password = (string) ($data['password'] ?? '');
+
+        if (strlen($token) !== 64 || !ctype_xdigit($token)) {
+            $this->respond_error('This password reset link is invalid or has expired.', 400);
+        }
+
+        if (strlen($password) < 10 || strlen($password) > 72) {
+            $this->respond_validation_error([
+                'password' => 'Use a password between 10 and 72 characters.',
+            ]);
+        }
+
+        $tokenHash = hash('sha256', $token);
+        $record = $this->db->query(
+            "SELECT id, user_id FROM password_reset_tokens
+             WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()
+             LIMIT 1",
+            [$tokenHash]
+        )->row_array();
+
+        if (!$record) {
+            $this->respond_error('This password reset link is invalid or has expired. Request a new one.', 400);
+        }
+
+        $this->db->trans_begin();
+        $updated = $this->User_model->update((int) $record['user_id'], ['password' => $password]);
+
+        if ($updated) {
+            $this->db->where('id', (int) $record['id'])
+                ->update('password_reset_tokens', ['used_at' => date('Y-m-d H:i:sP')]);
+            $this->db->query(
+                "UPDATE password_reset_tokens SET used_at = NOW()
+                 WHERE user_id = ? AND used_at IS NULL",
+                [(int) $record['user_id']]
+            );
+        }
+
+        if (!$updated || $this->db->trans_status() === FALSE) {
+            $this->db->trans_rollback();
+            $this->respond_error('We could not update your password. Please request a new link.', 500);
+        }
+
+        $this->db->trans_commit();
+        $this->respond_success(null, 'Your password has been updated. You can now sign in.');
+    }
+
+    private function _send_password_reset_email(array $user, string $token): bool
+    {
+        $apiKey = getenv('RESEND_API_KEY') ?: '';
+        if ($apiKey === '') {
+            return false;
+        }
+
+        $baseUrl = rtrim($this->config->item('base_url') ?: 'https://grandpalais.vercel.app', '/');
+        $resetUrl = $baseUrl . '/reset-password?token=' . rawurlencode($token);
+        $safeName = htmlspecialchars((string) ($user['name'] ?? 'Guest'), ENT_QUOTES, 'UTF-8');
+        $safeUrl = htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8');
+        $from = getenv('RESEND_FROM_EMAIL') ?: 'Grand Palais <noreply@elvlab.info>';
+        $replyTo = getenv('RESEND_REPLY_TO') ?: 'admin@elvlab.info';
+
+        $html = '<!doctype html><html><body style="margin:0;background:#f5f6f8;padding:32px;font-family:Arial,sans-serif;color:#172033">'
+            . '<div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e7e9ee;border-radius:12px;padding:32px">'
+            . '<p style="font-size:12px;letter-spacing:2px;color:#8a6d3b;font-weight:bold">GRAND PALAIS</p>'
+            . '<h1 style="font-size:24px;margin:20px 0 12px">Reset your password</h1>'
+            . '<p>Hello ' . $safeName . ',</p>'
+            . '<p>We received a request to reset the password for your Grand Palais account. Use the button below to choose a new password. This link expires in 30 minutes.</p>'
+            . '<p style="margin:28px 0"><a href="' . $safeUrl . '" style="display:inline-block;background:#172b4d;color:#fff;text-decoration:none;padding:14px 22px;border-radius:7px;font-weight:bold">Reset password</a></p>'
+            . '<p style="font-size:13px;color:#667085">If you did not request this change, you can ignore this email. Your password will not change.</p>'
+            . '<p style="font-size:12px;color:#98a2b3;word-break:break-all">If the button does not work, copy this link: ' . $safeUrl . '</p>'
+            . '</div></body></html>';
+
+        $payload = json_encode([
+            'from' => $from,
+            'to' => [(string) $user['email']],
+            'reply_to' => $replyTo,
+            'subject' => 'Reset your Grand Palais password',
+            'html' => $html,
+            'text' => "Hello " . (string) ($user['name'] ?? 'Guest') . ",\n\nUse this link to reset your Grand Palais password (expires in 30 minutes):\n" . $resetUrl . "\n\nIf you did not request this, ignore this email.",
+        ]);
+
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'POST',
+                'header' => "Authorization: Bearer " . $apiKey . "\r\n"
+                    . "Content-Type: application/json\r\n"
+                    . "User-Agent: GrandPalais/1.0\r\n"
+                    . "Idempotency-Key: grand-palais-password-reset-" . $tokenHash = hash('sha256', $token) . "\r\n",
+                'content' => $payload,
+                'timeout' => 15,
+                'ignore_errors' => true,
+            ],
+        ]);
+
+        $response = @file_get_contents('https://api.resend.com/emails', false, $context);
+        $status = 0;
+        foreach (($http_response_header ?? []) as $header) {
+            if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $matches)) {
+                $status = (int) $matches[1];
+                break;
+            }
+        }
+
+        return $response !== false && $status >= 200 && $status < 300;
+    }
+
     // POST /api/auth/logout
     public function logout(): void
     {
