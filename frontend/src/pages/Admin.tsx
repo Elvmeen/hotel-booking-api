@@ -125,7 +125,7 @@ export default function Admin() {
         description: draft.description.trim(), amenities: draft.amenities.trim(), status: draft.status,
       };
       if (!editingRoom && bulkRoomMode) {
-        const numbers = [...new Set(bulkRoomNumbers.split(/[\\n,;]+/).map(value => value.trim()).filter(Boolean))];
+        const numbers = [...new Set(bulkRoomNumbers.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean))];
         if (!numbers.length) throw new Error("Enter at least one room number.");
         const created: Room[] = [];
         for (const roomNumber of numbers) created.push(await api.createRoom({ ...payload, room_number: roomNumber }));
@@ -162,7 +162,7 @@ export default function Admin() {
       setRoomEditorOpen(false); setRoomImages([]); setCurrentRoomImages([]); setReplaceRoomGallery(false); setEditingRoom(null); setDraft(emptyDraft); setBulkRoomMode(false); setBulkRoomNumbers("");
       toast({ title: result.createdCount > 1 ? result.createdCount + " rooms created" : "Room saved", description: result.createdCount > 1 ? "The new physical rooms were added under the selected room category." : "Room details and images have been updated." });
     },
-    onError: (error: any) => toast({ variant: "destructive", title: "Room could not be saved", description: error.message }),
+    onError: (error: any) => { queryClient.invalidateQueries({ queryKey: ["admin-rooms"] }); queryClient.invalidateQueries({ queryKey: ["rooms"] }); toast({ variant: "destructive", title: "Room could not be saved", description: error.message }); },
   });
 
   const openNewRoom = () => { setEditingRoom(null); setDraft(emptyDraft); setRoomImages([]); setCurrentRoomImages([]); setReplaceRoomGallery(false); setBulkRoomMode(false); setBulkRoomNumbers(""); setRoomEditorOpen(true); };
