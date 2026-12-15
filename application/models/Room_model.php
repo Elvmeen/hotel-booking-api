@@ -211,13 +211,15 @@ class Room_model extends CI_Model
         $price = (float) ($data['price_per_night'] ?? 0);
         $capacity = max(1, (int) ($data['capacity'] ?? 2));
         $description = trim((string) ($data['description'] ?? ''));
+        $currencyRow = $this->db->select('setting_value')->where('setting_key', 'base_currency')->get('site_settings')->row_array();
+        $currency = strtoupper((string)($currencyRow['setting_value'] ?? 'USD'));
 
         $query = $this->db->query(
             "SELECT id FROM room_types
-             WHERE name = ? AND base_price = ? AND capacity = ?
+             WHERE name = ? AND base_price = ? AND capacity = ? AND currency_code = ?
                AND COALESCE(description, '') = ?
              ORDER BY id ASC LIMIT 1",
-            [$name, $price, $capacity, $description]
+            [$name, $price, $capacity, $currency, $description]
         );
         $existing = $query->row_array();
 
@@ -229,6 +231,7 @@ class Room_model extends CI_Model
             'name'        => $name,
             'description' => $description,
             'base_price'  => $price,
+            'currency_code' => $currency,
             'capacity'    => $capacity,
             'created_at'  => date('Y-m-d H:i:s'),
         ]);
