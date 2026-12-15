@@ -32,9 +32,9 @@ class Currency extends Base_api
             'enabled_currencies' => $enabled,
             'rates' => array_intersect_key($rates, array_flip($enabled)),
             'custom_rates' => $custom,
-            'rate_source' => 'ExchangeRate-API Open Access with administrator overrides',
+            'rate_source' => 'ExchangeRate-API with administrator overrides',
             'rate_updated_at' => $this->_setting('currency_rate_updated_at', ''),
-            'attribution_url' => 'https://www.exchangerate-api.com',
+            'provider' => 'ExchangeRate-API',
         ]);
     }
 
@@ -120,16 +120,20 @@ class Currency extends Base_api
         $fresh = isset($entry['fetched_at']) && (time() - (int)$entry['fetched_at'] < 86400) && !empty($entry['rates']);
         if (!$force && $fresh) return (array)$entry['rates'];
 
-        $url = 'https://open.er-api.com/v6/latest/' . rawurlencode($base);
-        $context = stream_context_create(['http' => ['timeout' => 10, 'ignore_errors' => true, 'header' => "Accept: application/json\r\nUser-Agent: GrandPalaisHotel/1.0\r\n"]]);
+        $apiKey = trim((string)(getenv('EXCHANGERATE_API_KEY') ?: ''));
+        $url = $apiKey !== ''
+            ? 'https://v6.exchangerate-api.com/v6/' . rawurlencode($apiKey) . '/latest/' . rawurlencode($base)
+            : 'https://open.er-api.com/v6/latest/' . rawurlencode($base);
+        $context = stream_context_create(['http' => ['timeout' => 12, 'ignore_errors' => true, 'header' => "Accept: application/json\r\nUser-Agent: GrandPalaisHotel/1.0\r\n"]]);
         $body = @file_get_contents($url, false, $context);
         $payload = $body ? json_decode($body, true) : null;
-        if (!is_array($payload) || ($payload['result'] ?? '') !== 'success' || empty($payload['rates']) || !is_array($payload['rates']) || (int)($payload['time_last_update_unix'] ?? 0) < (time() - 172800)) {
+        $providerRates = is_array($payload) ? ($payload['conversion_rates'] ?? $payload['rates'] ?? null) : null;
+        if (!is_array($payload) || ($payload['result'] ?? '') !== 'success' || empty($providerRates) || !is_array($providerRates) || (int)($payload['time_last_update_unix'] ?? 0) < (time() - 172800)) {
             if (!$force && !empty($entry['rates'])) return (array)$entry['rates'];
             return [$base => 1.0];
         }
         $rates = [];
-        foreach ($payload['rates'] as $code => $value) {
+        foreach ($providerRates as $code => $value) {
             if (is_numeric($value) && (float)$value > 0) $rates[strtoupper((string)$code)] = (float)$value;
         }
         $rates[$base] = 1.0;
